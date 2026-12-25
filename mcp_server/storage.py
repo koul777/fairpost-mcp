@@ -129,7 +129,8 @@ def _validate_answer_fields(
 def _validate_review_packet_id(packet_id: str) -> None:
     if not isinstance(packet_id, str) or not _REVIEW_PACKET_ID_RE.fullmatch(packet_id):
         raise ValueError(
-            "packet_id must be 1-128 ASCII characters and start with a letter or digit"
+            "packet_id는 영문이나 숫자로 시작하고 영문ㆍ숫자와 _ . : - 만 쓴 "
+            "1~128자여야 합니다(한글과 빈칸은 쓸 수 없습니다)"
         )
 
 

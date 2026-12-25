@@ -112,6 +112,8 @@ JS_ONLY_CONSTANTS = frozenset(
         "PY_NON_SPACE_CLASS",
         "PYTHON_LINE_BREAKS",  # checked against str.splitlines below
         "PYTHON_LINE_BREAK_CODES",  # derived from PYTHON_LINE_BREAKS
+        "SHORT_VIEW_CHARS",  # size limits of the string caches; no effect on results
+        "LONG_VIEW_CHARS_LIMIT",
         "CHAR_KNOWN",  # bit flags of the per-character state table
         "CHAR_KEEP_TEXT",
         "CHAR_KEEP_HEADING",
@@ -144,6 +146,11 @@ JS_ONLY_CONSTANTS = frozenset(
 # Arrays of plain strings that exist in only one language, with the reason.
 # Keys are the sorted entries, so moving a list or reordering it changes nothing.
 PYTHON_ONLY_LISTS: dict[tuple[str, ...], str] = {
+    ("\\d",): "_match_starts, a shortcut for the re module; it changes no match",
+    ("\\s",): "_match_starts, as above",
+    ("가", "힣"): "_letters_in_no_heading, a shortcut of _heading_name; it changes no answer",
+    ("A", "Z"): "_letters_in_no_heading, as above",
+    ("a", "z"): "_letters_in_no_heading, as above",
     ("면접",): "appended to _STAGE_CONTEXT_PATTERNS; the JS spreads the same string inline",
     ("-", "~", "～"): "str.endswith() argument; the JS tests the last character instead",
     ("bracket", "mark"): "labels returned by _line_marker; the JS compares other tokens",
@@ -276,9 +283,17 @@ def _python_string_lists() -> dict[tuple[str, ...], list[str]]:
     for module in (extractor, morph, core_engine):
         path = Path(module.__file__)
         tree = ast.parse(path.read_text(encoding="utf-8"))
+        slots = {
+            id(node.value)
+            for node in ast.walk(tree)
+            if isinstance(node, ast.Assign)
+            and any(getattr(target, "id", None) == "__slots__" for target in node.targets)
+        }
         for node in ast.walk(tree):
             if not isinstance(node, (ast.List, ast.Tuple, ast.Set)) or not node.elts:
                 continue
+            if id(node) in slots:
+                continue  # Attribute names, not words to look for.
             if all(
                 isinstance(item, ast.Constant) and isinstance(item.value, str)
                 for item in node.elts

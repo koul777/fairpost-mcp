@@ -378,6 +378,14 @@
   let postingUndo = null;
   const rewriteDrafts = new Map();
   const rewriteTargets = new Map();
+  // The posting text that `rewriteTargets` points into: the checked text, or
+  // that text with the lines and examples the cards have put in since.
+  let rewriteBase = null;
+  // Cards whose line was put in since the last review, and drafts on their way
+  // from the previous review to the next one, by finding ID.
+  const rewriteApplied = new Set();
+  let rewriteReview = 0;
+  const keptRewrites = new Map();
   let improvementCache = null;
   let improvementRendered = null;
   // Long postings paint a "검토 중…" state before the engine runs; very long
@@ -2069,22 +2077,25 @@
   function rewriteBlock(index, finding) {
     const target = rewriteTargets.get(index);
     const draft = rewriteDrafts.has(index) ? rewriteDrafts.get(index) : target.original;
+    const open = rewriteDrafts.has(index) ? " open" : "";
     const number = index + 1;
     const guide = finding.alternatives.length
       ? `<div class="rewrite-guide"><strong>대안 지침</strong><ul>${finding.alternatives
           .map((alternative) => `<li>${escapeHtml(alternative)}</li>`)
           .join("")}</ul></div>`
       : "";
-    return `<details class="rewrite-detail">
+    return `<details class="rewrite-detail"${open}>
       <summary aria-label="이 줄 고쳐 쓰기, ${number}번 표현이 있는 줄">이 줄 고쳐 쓰기</summary>
       <div class="rewrite-content">
         <label for="rewrite-${index}">${number}번 표현이 있는 줄</label>
         <textarea id="rewrite-${index}" data-rewrite-draft="${index}" rows="3" spellcheck="false" aria-describedby="rewrite-hint-${index}">${escapeHtml(draft)}</textarea>
+        ${target.changed ? `<p class="rewrite-stale-note">앞서 써 둔 글입니다. 그사이 이 줄이 바뀌었습니다. 위의 '공고문의 해당 줄'과 견주어 본 뒤 반영하세요.</p>` : ""}
         ${guide}
-        <p id="rewrite-hint-${index}" class="rewrite-hint">대안 지침은 고칠 방향입니다. 그대로 붙이지 말고 실제 직무 조건에 맞게 직접 고쳐 쓰세요. 검토한 공고문이 그대로일 때만 이 줄을 바꾸며, 반영한 뒤에는 다시 검토해야 합니다.</p>
+        <p id="rewrite-hint-${index}" class="rewrite-hint">대안 지침은 고칠 방향입니다. 그대로 붙이지 말고 실제 직무 조건에 맞게 직접 고쳐 쓰세요. 여러 카드의 줄을 차례로 반영한 뒤 한 번에 다시 검토해도 됩니다. 공고문을 직접 고친 뒤에는 다시 검토해야 이 줄을 바꿀 수 있습니다.</p>
         <p id="rewrite-stale-${index}" class="rewrite-stale-note" data-rewrite-stale hidden>공고문이 바뀌어 지금은 이 줄을 반영할 수 없습니다. '다시 검토'를 누른 뒤 반영하세요.</p>
         <div class="template-actions">
           <button type="button" class="button button-secondary" data-rewrite-apply="${index}" aria-label="${number}번 표현이 있는 줄 공고에 반영">공고에 반영</button>
+          <button type="button" class="button button-primary" data-rewrite-recheck="${index}" hidden>다시 검토</button>
         </div>
       </div>
     </details>`;
@@ -2175,8 +2186,8 @@
   // Selects [start, end) after a program edit. The next "커서 위치에 넣기" then
   // starts from `caret` (the end of the text just put in, a line end), not
   // from the selected range.
-  function selectPostingRange(start, end, caret = end) {
-    input.focus();
+  function selectPostingRange(start, end, caret = end, focus = true) {
+    if (focus) input.focus();
     programSelection = { start, end, value: input.value };
     if (typeof input.setSelectionRange === "function") {
       try {
@@ -2193,12 +2204,58 @@
   // the regular input event so stale handling (memo copy lock etc.) runs.
   // `restoreSelection` is where undo puts the caret back; without it undo
   // places the caret at the first changed character.
-  function applyProgramChange(next, restoreSelection = null) {
+  // The edit put `inserted` in the place of [start, end).
+  function applyProgramChange(start, end, inserted, restoreSelection = null) {
     const before = input.value;
+    const next = before.slice(0, start) + inserted + before.slice(end);
+    const lines = rewriteBase === before
+      ? { review: rewriteReview, targets: new Map(rewriteTargets) }
+      : null;
     input.value = next;
     // Read back what the textarea stored, so undo compares like with like.
-    postingUndo = { before, after: input.value, restoreSelection };
+    postingUndo = { before, after: input.value, restoreSelection, lines };
+    if (lines && input.value === next) moveRewriteTargets(start, end, inserted);
     input.dispatchEvent(new Event("input"));
+  }
+
+  // Keeps the other cards' lines usable after a card changed the posting: a
+  // line below the edit moves with the text. A second card for the edited line
+  // goes on from the new line, unless the reader has already written something
+  // for it there: putting that in would undo the edit, so it stays locked.
+  function moveRewriteTargets(start, end, inserted) {
+    const shift = inserted.length - (end - start);
+    [...rewriteTargets].forEach(([index, target]) => {
+      if (target.start === start && target.end === end) {
+        if (hasPendingRewrite(index)) {
+          rewriteTargets.set(index, { ...target, locked: true });
+          return;
+        }
+        rewriteTargets.set(index, { ...target, end: start + inserted.length, original: inserted });
+        rewriteDrafts.delete(index);
+        // The line no longer holds what this card points at: nothing left to do.
+        if (!inserted.includes(target.quote)) rewriteApplied.add(index);
+        const field = document.getElementById(`rewrite-${index}`);
+        if (field) field.value = inserted;
+      } else if (target.start >= end) {
+        rewriteTargets.set(index, { ...target, start: target.start + shift, end: target.end + shift });
+      } else if (target.end > start) {
+        rewriteTargets.set(index, { ...target, locked: true });
+      }
+    });
+    rewriteBase = input.value;
+  }
+
+  // A draft that is not in the posting yet.
+  function hasPendingRewrite(index) {
+    const target = rewriteTargets.get(index);
+    if (!target || !rewriteDrafts.has(index)) return false;
+    const draft = rewriteDrafts.get(index).replace(/\r\n?/gu, "\n");
+    return Boolean(draft.trim()) && draft !== target.original.replace(/\r\n?/gu, "\n");
+  }
+
+  function rewriteUsable(index) {
+    const target = rewriteTargets.get(index);
+    return Boolean(latestResult && target) && !target.locked && rewriteBase === input.value;
   }
 
   function insertTemplate(slotId, componentId, where) {
@@ -2206,24 +2263,25 @@
     if (!text) return;
     const value = input.value;
     const cursor = where === "cursor" ? knownPostingCursor() : null;
-    let next;
+    let at;
+    let insertion;
     let insertedAt;
     let restoreSelection = null;
     if (cursor === null) {
-      const base = value.replace(/\s+$/u, "");
-      next = base ? `${base}\n\n${text}` : text;
-      insertedAt = base ? base.length + 2 : 0;
+      at = value.replace(/\s+$/u, "").length;
+      insertion = at ? `\n\n${text}` : text;
+      insertedAt = at ? at + 2 : 0;
     } else {
       // The block goes on its own lines and nothing is deleted or split: a
       // caret at the start of a line puts it above that line, any other
       // caret (mid-line or at the line's end) puts it below that line.
       const line = lineAt(lineSpans(value), cursor, value.length);
-      const at = cursor === line.start ? line.start : line.end;
+      at = cursor === line.start ? line.start : line.end;
       const before = value.slice(0, at);
       const after = value.slice(at);
       const lead = before && !endsWithLineBreak(before) ? "\n" : "";
       const trail = after && !startsWithLineBreak(after) ? "\n" : "";
-      next = `${before}${lead}${text}${trail}${after}`;
+      insertion = `${lead}${text}${trail}`;
       insertedAt = before.length + lead.length;
       // Undo gives the reader back the caret or selection they had.
       restoreSelection = {
@@ -2243,9 +2301,9 @@
           ? `예시 문장을 넣었습니다. ${PLACEHOLDER} 빈칸 ${blanks}곳을 실제 내용으로 바꾼 뒤 '검토 메모 만들기'를 다시 누르세요.`
           : "예시 문장을 넣었습니다. 조직의 실제 내용과 맞게 고친 뒤 '검토 메모 만들기'를 다시 누르세요.")
     );
-    applyProgramChange(next, restoreSelection);
+    applyProgramChange(at, cursor === null ? value.length : at, insertion, restoreSelection);
     const insertedEnd = insertedAt + text.length;
-    const blank = next.indexOf(PLACEHOLDER, insertedAt);
+    const blank = input.value.indexOf(PLACEHOLDER, insertedAt);
     if (blank >= 0 && blank + PLACEHOLDER.length <= insertedEnd) {
       selectPostingRange(blank, blank + PLACEHOLDER.length, insertedEnd);
     } else {
@@ -2257,7 +2315,7 @@
     const target = rewriteTargets.get(index);
     if (!target || !latestResult) return;
     if (
-      latestCheckedText !== input.value ||
+      !rewriteUsable(index) ||
       input.value.slice(target.start, target.end) !== target.original
     ) {
       showToast("공고문이 바뀌었습니다. 다시 검토한 뒤 반영하세요.");
@@ -2279,10 +2337,18 @@
       showToast("고쳐 쓴 내용이 지금 줄과 같습니다. 바꿀 내용을 직접 쓴 뒤 반영하세요.");
       return;
     }
-    const value = input.value;
-    showToast("반영했습니다. '검토 메모 만들기'를 다시 눌러 확인하세요.");
-    applyProgramChange(value.slice(0, target.start) + replacement + value.slice(target.end));
-    selectPostingRange(target.start, target.start + replacement.length);
+    rewriteDrafts.delete(index);
+    rewriteApplied.add(index);
+    const others = [...rewriteTargets].some(([other, { start, quote }]) =>
+      !rewriteApplied.has(other) && rewriteUsable(other) &&
+      (start !== target.start || hasPendingRewrite(other) || replacement.includes(quote)));
+    showToast(others
+      ? "반영했습니다. 다른 카드의 줄도 이어서 고친 뒤 '다시 검토'를 눌러 확인하세요."
+      : "반영했습니다. '검토 메모 만들기'를 다시 눌러 확인하세요.");
+    applyProgramChange(target.start, target.end, replacement);
+    // While other cards wait, the reader stays at this card instead of being
+    // taken to the posting field, which on a phone is screens away.
+    selectPostingRange(target.start, target.start + replacement.length, undefined, !others);
   }
 
   const UNDO_EDIT_LABEL = "되돌리기";
@@ -2337,6 +2403,7 @@
     const restored = postingUndo.before;
     const undone = postingUndo.after;
     const restoreSelection = postingUndo.restoreSelection;
+    const lines = postingUndo.lines;
     postingUndo = null;
     // The undone text is announced first; the status writes that the edit
     // triggers (stale result, locked memo) follow it.
@@ -2348,6 +2415,8 @@
         : "되돌렸습니다. '검토 메모 만들기'를 다시 눌러 확인하세요."
     );
     input.value = restored;
+    // Cards of a later review have other numbers: they stay locked.
+    if (lines && lines.review === rewriteReview) restoreRewriteTargets(lines.targets);
     input.dispatchEvent(new Event("input"));
     lastPostingSelection = null;
     programSelection = null;
@@ -2384,17 +2453,32 @@
     revealPostingPosition(caretStart);
   }
 
-  // While the posting differs from the reviewed one, a line draft cannot be
+  // The cards point at the lines they had before the undone change, and what
+  // was put in is a draft again, so it can be put in once more or changed.
+  function restoreRewriteTargets(lines) {
+    lines.forEach((target, index) => {
+      const field = document.getElementById(`rewrite-${index}`);
+      const current = rewriteTargets.get(index);
+      if (field && current && !current.locked && current.original !== target.original &&
+          !hasPendingRewrite(index)) {
+        if (rewriteApplied.delete(index)) rewriteDrafts.set(index, current.original);
+        else field.value = target.original;
+      }
+      rewriteTargets.set(index, target);
+    });
+    rewriteBase = input.value;
+  }
+
+  // After an edit by hand the lines may have moved, so a line draft cannot be
   // edited and "공고에 반영" does not act. Both stay focusable (read-only,
   // aria-disabled) and point at the note that says why.
   function updateRewriteControls() {
     if (typeof easyResult.querySelectorAll !== "function") return;
-    const fresh = Boolean(latestResult) && latestCheckedText === input.value;
     easyResult.querySelectorAll("[data-rewrite-draft]").forEach((field) => {
-      field.readOnly = !fresh;
+      field.readOnly = !rewriteUsable(Number(field.dataset.rewriteDraft));
     });
     easyResult.querySelectorAll("[data-rewrite-apply]").forEach((button) => {
-      if (fresh) {
+      if (rewriteUsable(Number(button.dataset.rewriteApply))) {
         button.removeAttribute("aria-disabled");
         button.removeAttribute("aria-describedby");
       } else {
@@ -2402,8 +2486,12 @@
         button.setAttribute("aria-describedby", `rewrite-stale-${button.dataset.rewriteApply}`);
       }
     });
+    const stale = Boolean(latestResult) && latestCheckedText !== input.value;
+    easyResult.querySelectorAll("[data-rewrite-recheck]").forEach((button) => {
+      button.hidden = !stale || !rewriteApplied.has(Number(button.dataset.rewriteRecheck));
+    });
     easyResult.querySelectorAll("[data-rewrite-stale]").forEach((note) => {
-      note.hidden = fresh;
+      note.hidden = rewriteUsable(Number(note.id.slice("rewrite-stale-".length)));
     });
   }
 
@@ -2616,10 +2704,22 @@
       : `법령 조항과 함께 표시할 표현이 확인되지 않았습니다. 점검하는 안내 항목 ${result.slots.length}개의 관련 문구를 찾았습니다. 내용의 충분성과 실제 운영은 별도 확인이 필요합니다.`) + blankNote;
     // Line targets belong to this checked text; a new review replaces them.
     rewriteTargets.clear();
+    rewriteApplied.clear();
+    rewriteBase = text;
+    rewriteReview += 1;
     const spans = lineSpans(text);
     orderedFindings.forEach((finding, index) => {
-      rewriteTargets.set(index, findingLineRange(text, finding, spans));
+      const target = findingLineRange(text, finding, spans);
+      const kept = keptRewrites.get(finding.id);
+      if (kept) rewriteDrafts.set(index, kept.draft);
+      rewriteTargets.set(index, {
+        ...target,
+        id: finding.id,
+        quote: finding.matched_text,
+        changed: Boolean(kept) && kept.original !== target.original,
+      });
     });
+    keptRewrites.clear();
     const findingCards = orderedFindings
       .map((finding, index) => {
         const unitStart = codePointsToCodeUnits(text, finding.offset[0]);
@@ -3277,6 +3377,7 @@
   }
 
   function resetReview() {
+    rewriteReview += 1;
     latestResult = null;
     latestCheckedText = null;
     comparisonBaseline = null;
@@ -3990,11 +4091,24 @@
     announceReview(message);
   }
 
+  // The whole input looks like one web address, or one file name or path. A posting
+  // of one line can end in a file name too ("여성만 지원 가능 이력서.hwp"), so the look
+  // alone never keeps a text from being checked. "No findings" for an address would
+  // read like a posting with nothing to look at. As _validated_posting_text in
+  // mcp_server/server.py.
+  const ADDRESS_ONLY =
+    /^(?:(?:https?:\/\/|www\.)\S+|["']?(?:(?:file:\/{2,3}(?:[A-Za-z]:)?|[A-Za-z]:[\\\/]|\\\\|~?\/|\.{1,2}[\\\/])[^\r\n:*?"<>|]{1,400}|[^\r\n:,*?"<>|]{1,60})\.(?:hwpx?|pdf|docx?|odt|rtf|txt|md|html?|jpe?g|png|zip)["']?)$/i;
+
+  function rejectInput(problem) {
+    setFieldError(input, postingInputError, problem);
+    showToast(problem);
+    input.focus();
+  }
+
   function performCheck() {
-    if (!input.value.trim()) {
-      setFieldError(input, postingInputError, "검토할 공고문을 입력하세요.");
-      showToast("검토할 공고문을 입력하세요.");
-      input.focus();
+    const typed = input.value.trim();
+    if (!typed) {
+      rejectInput("검토할 공고문을 입력하세요.");
       return;
     }
     setFieldError(input, postingInputError, "");
@@ -4006,13 +4120,24 @@
       reportCheckFailure(error);
       return;
     }
+    if (!result.findings.length && ADDRESS_ONLY.test(typed)) {
+      rejectInput("주소나 파일 이름 한 줄로 보입니다. 이 화면은 주소나 파일을 열지 않으니 공고 본문을 복사해 붙여 넣으세요.");
+      return;
+    }
     const sameReview = latestResult && latestCheckedText === input.value &&
       latestResult.ruleset_version === result.ruleset_version;
     if (!sameReview) {
       if (latestResult) archiveCurrentHumanReview();
       reviewAnswers.clear();
       humanReviewRecord = { evidence: "", reason: "", next: "" };
-      // Line drafts point at the previous checked text.
+      // Line drafts point at the previous checked text. One that was not put
+      // in yet comes back with the card, which says so if its line changed.
+      keptRewrites.clear();
+      rewriteTargets.forEach((target, index) => {
+        if (hasPendingRewrite(index)) {
+          keptRewrites.set(target.id, { original: target.original, draft: rewriteDrafts.get(index) });
+        }
+      });
       rewriteDrafts.clear();
     }
     latestCheckedText = input.value;
@@ -4184,13 +4309,7 @@
   // earlier records are tab memory only and cannot be brought back.
   function reviewWorkSummary() {
     const answered = [...reviewAnswers.values()].filter((value) => (value || "").trim()).length;
-    const rewrites = [...rewriteDrafts.entries()].filter(([index, value]) => {
-      const target = rewriteTargets.get(index);
-      const replacement = value.replace(/\r\n?/gu, "\n");
-      if (!target || !replacement.trim() || replacement === target.original.replace(/\r\n?/gu, "\n")) return false;
-      // A just-applied rewrite is already in the recoverable posting text.
-      return input.value !== latestCheckedText.slice(0, target.start) + replacement + latestCheckedText.slice(target.end);
-    }).length;
+    const rewrites = [...rewriteDrafts.keys()].filter(hasPendingRewrite).length;
     const parts = [];
     if (answered) parts.push(`담당자 답변 ${answered}개`);
     if (rewrites) parts.push(`아직 공고에 반영하지 않은 줄 수정안 ${rewrites}개`);
@@ -4420,7 +4539,7 @@
     if (!(target instanceof HTMLTextAreaElement)) return;
     if (target.dataset.rewriteDraft !== undefined) {
       const index = Number(target.dataset.rewriteDraft);
-      if (latestCheckedText !== input.value || !latestResult || !rewriteTargets.has(index)) return;
+      if (!rewriteUsable(index)) return;
       rewriteDrafts.set(index, target.value);
       return;
     }
@@ -4448,6 +4567,7 @@
     }
     const applyButton = target.closest("[data-rewrite-apply]");
     if (applyButton) applyRewrite(Number(applyButton.dataset.rewriteApply));
+    if (target.closest("[data-rewrite-recheck]")) runCheck();
   });
 
   humanRecordFields.forEach((field, key) => {

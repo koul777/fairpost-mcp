@@ -1,0 +1,353 @@
+# FairPost 사용 안내
+
+[README](../README.md)에서 다 적지 못한 사용법과 설정입니다. 명령은 저장소를 내려받아 설치한 폴더에서 실행합니다.
+설치는 README의 [빠른 시작](../README.md#빠른-시작)을 따릅니다. macOS와 Linux에서는 파일 경로의 `.\`를 `./`로 바꿔 씁니다.
+
+- [검토 화면](#검토-화면-사용)
+- [명령줄](#로컬-cli)과 [문서 파일 점검](#문서-파일-점검선택)
+- [MCP 연결](#mcp-연결)
+- [AI·현행 법령 보강](#ai현행-법령-보강)
+- [동작 구조](#동작-구조)와 [검증 상태](#검증-상태와-한계)
+
+## 내 PC에서 화면 열기
+
+Python 3.11 이상이 필요합니다. 저장소를 내려받아 설치한 뒤 로컬 검토 화면을 실행합니다.
+
+```powershell
+git clone https://github.com/koul777/fairpost-mcp.git
+cd fairpost-mcp
+python -m pip install -e .
+fairpost web --open-browser
+```
+
+화면은 `http://127.0.0.1:8000/web/`에서 열립니다(`http://127.0.0.1:8000/book`도 같은 화면으로 연결됩니다). 브라우저가 자동으로 열리지 않으면 이 주소를 직접 여세요. 포트가 이미 사용 중이면 `fairpost web --port 8001 --open-browser`로 실행할 수 있습니다. Windows에서는 저장소 폴더의 `run_fairpost_web.bat`을 실행해도 서버 준비 뒤 기본 브라우저가 열립니다. 이 스크립트는 실행 중인 창에서 `Ctrl+C`로 종료합니다.
+
+패키지 누락 메시지가 나오면 `python -m pip install .`을 실행하고, 로컬 화면 자산 누락 메시지가 나오면 저장소 폴더에서 다시 설치하세요. 화면 서버는 내 PC의 `127.0.0.1`에서만 열립니다.
+
+## 검토 화면 사용
+
+**예시 입력**으로 시작하거나 공고문을 붙여 넣고 **검토 메모 만들기**를 누르세요.
+
+처음 열면 **쉬운 모드**로 시작합니다. 분배(기회와 요건), 절차(기준과 재검토), 대인(존중과 목소리), 정보(설명과 접근)의 질문으로 공고와 실제 운영에서 확인할 점을 살펴봅니다. 공고에 적힌 내용과 담당자가 확인할 운영 질문을 함께 보며, 공고에서 확인되지 않는다는 사실만으로 실제 제도가 없다고 단정하지 않습니다. 공고문 위에 다시 볼 표현을 노란색으로
+표시하고, 표현마다 이유·대안 문구·관련 법을 한 장의 카드로 보여 주며, 공고문에
+추가하면 좋은 안내를 목록으로 정리합니다. 질문별 답변과 검토 근거·수정 이유·남은 확인사항 및 다음 행동도 이 화면에서 기록할 수 있습니다. 조직 조건과 역할별 검토 기록은 쉬운 모드에서도 선택 항목으로 확인할 수 있습니다. AI·현행 법령 보강은 오른쪽 위 **전문가 모드**에서 사용할 수 있고,
+선택한 모드는 이 브라우저에 기억됩니다. 쉬운 모드로 돌아오면 AI·현행 법령 보강은 꺼집니다.
+
+표현 카드의 **이 줄 고쳐 쓰기**에 고칠 글을 쓰고 **공고에 반영**을 누르면 공고문의 그 줄이 바뀝니다. 다른 카드의 줄도 이어서
+고친 뒤 한 번만 다시 검토하면 됩니다. 써 두고 반영하지 않은 글은 다시 검토한 뒤에도 카드에 남습니다.
+
+공고를 고친 뒤 다시 검사하면 **수정 전후 비교**에서 첫 검토 이후 표시되지 않는 항목,
+계속 확인할 항목, 새로 표시된 항목을 볼 수 있습니다. 표시가 사라져도 검토 완료를 뜻하지는
+않습니다. **현재 결과를 새 기준으로**를 누르면 이후 수정은 그 결과와 비교합니다.
+비교 내용은 **메모 복사**에도 포함되며, 수정 후 재검토하기 전에는 이전 메모를 복사하거나
+이전 공고에 역할 기록을 추가할 수 없습니다. 작성 중인 역할 메모와 근거 ID는 유지되므로
+**다시 검토**한 뒤 현재 공고에 기록하세요.
+비교 기준은 이 탭의 메모리에만 남고 지우기·예시 입력·새로고침으로 초기화됩니다.
+
+기본 검사는 브라우저 안에서만 실행됩니다. 질문 답변과 검토 메모는 현재 탭의 메모리에 남고,
+서버나 브라우저 저장소에 자동 저장되지 않습니다. **메모 복사**로 별도 보관하세요.
+별도의 **역할별 검토 기록**은 기록 버튼을 직접 누를 때 브라우저 저장소에 남으며,
+역할 검토 영역의 삭제 버튼으로 지울 수 있습니다. 수정 전 기록은 답변이나 기록이 있는 검토 중 최근 최대 10회까지 이 탭에 남으며, 더 오래된 기록은 제거됩니다. 필요한 메모는 미리 복사해 보관하세요. 외부 AI 호출은
+**AI·현행 법령 보강**을 켠 뒤 전송 범위를 확인하고 **보강 실행**을 눌렀을 때만 시작됩니다.
+공고에 AI 사용이 언급되지 않아도 실제 사용 여부는 담당자가 확인해야 합니다. 저장소를 내려받았다면 `web/index.html`을 브라우저로 직접 열어도 기본 검사를 쓸 수 있습니다(AI·법령 보강 제외).
+
+## 로컬 CLI
+
+Python 3.11 이상이 필요합니다(`python --version`으로 확인). 처음 한 번만 저장소를
+내려받아 설치합니다.
+
+```powershell
+git clone https://github.com/koul777/fairpost-mcp.git
+cd fairpost-mcp
+python -m pip install -e .
+```
+
+Git이 없다면 GitHub 저장소 페이지의 **Code → Download ZIP**으로 내려받아 압축을 푼
+폴더에서 마지막 명령부터 실행해도 됩니다. 설치 뒤에는 다음과 같이 실행합니다.
+
+```powershell
+fairpost check .\posting.txt
+fairpost check .\posting.txt --review-packet --pretty
+```
+
+표준 입력도 지원합니다.
+
+```powershell
+$OutputEncoding = [System.Text.UTF8Encoding]::new($false)
+Get-Content .\posting.txt -Raw | fairpost check -
+```
+
+빈 파일, 공백뿐인 입력과 BOM만 있는 파일은 한국어 오류를 표시하고 종료 코드 `2`를
+반환합니다. 파일 여러 개를 함께 검사할 때도 입력을 먼저 확인하므로, 빈 파일이 섞이면
+일부 결과만 출력하거나 선택형 보강을 시작하지 않습니다.
+
+### 문서 파일 점검(선택)
+
+DOCX, HWPX, 글자층이 있는 PDF 파일도 바로 넘길 수 있습니다. 이 PC에서 [kordoc](https://github.com/chrisryugj/kordoc)이
+파일을 텍스트로 바꾸고, 그 텍스트를 `.txt` 파일과 같은 방식으로 점검합니다. kordoc은 Node.js 20 이상에서
+한 번 설치해야 합니다. 설치하지 않아도 텍스트 점검은 그대로 동작합니다.
+
+```powershell
+npm install -g kordoc
+fairpost check .\공고.docx
+fairpost check .\공고.hwpx --converted-text .\변환한글.txt
+```
+
+- 변환은 이 PC에서 오프라인으로 실행하고(`KORDOC_OFFLINE=1`) 모델 내려받기와 OCR(그림 속 글자 인식)은 쓰지 않습니다.
+  일반 변환 경로에서 네트워크 접근이 없음을 합성 문서 213개로 확인했습니다. 규칙과 JSON 결과 형식은 텍스트 입력과 같습니다.
+- 결과의 인용문과 위치는 원본 파일이 아니라 변환한 글을 기준으로 합니다. `--converted-text 경로`를 주면 변환한 글을
+  UTF-8로 저장하므로 인용문의 출처를 확인할 수 있습니다. 변환하는 파일이 하나일 때만 쓸 수 있습니다.
+- 쪽 머리글·바닥글이 본문에 섞일 수 있습니다. 머리글에 소제목이나 금지 표현이 있으면 본문처럼 점검됩니다.
+- 바이너리 HWP(`.hwp`), `.doc`, 이미지 파일, 스캔본·이미지 PDF, 암호가 걸린 파일은 지원하지 않습니다. `.hwp`는
+  한글에서 HWPX나 PDF로 저장해 사용하세요. 그림 속 글자는 점검하지 않습니다.
+- kordoc 위치를 직접 지정하려면 환경변수 `FAIRPOST_KORDOC_CLI`에 kordoc의 `dist/cli.js` 경로를 넣습니다.
+
+실험 결과와 격리 방식은 [docs/document-input.md](document-input.md)에 있습니다.
+
+## 선택형 MCP 연결
+
+설치를 마친 폴더에서 MCP 서버를 실행하거나, 화면과 MCP를 함께 제공하는 런타임을 사용합니다. MCP는 선택 기능입니다.
+
+```powershell
+fairpost web
+# 포트 충돌 시: fairpost web --port 8001
+# MCP만 실행: python -m mcp_server.local_runtime mcp
+# stdio 클라이언트용: python -m mcp_server.local_runtime stdio
+```
+
+원격 MCP를 선택하려면 [Vercel 원격 MCP](#vercel-원격-mcp)를 참고하세요. 공개 웹 앱은 [fairmcp.vercel.app/web/](https://fairmcp.vercel.app/web/)에서 열 수 있으며, 기본 검사에서는 공고문이 기기 밖으로 나가지 않습니다. 원격 MCP는 입력을 서버로 전송하므로 아래 개인정보 안내를 확인하세요.
+
+## 주요 기능
+
+| 기능 | 동작 |
+|---|---|
+| 결정론적 엔진 | 동일한 입력과 규칙 버전은 동일한 결과와 순서를 반환합니다. |
+| 근거 추적 | 규칙 ID, 원문 인용, offset, 관련 법령과 수정 대안을 함께 제공합니다. |
+| 누락·질문 분리 | 누락된 절차·정보와 담당자가 확인할 질문을 구분합니다. |
+| 조직별 맥락 | 공공·민간, 공공기관 세부 유형과 조직 규모에 맞는 운영 맥락을 표시합니다. |
+| 역할 검토 | 위원장, 인사 운영책임자, 직무전문가, 면접위원, 정책검토자, 감사자, 지원자 대변인의 검토 이력을 기록합니다. |
+| 선택형 AI 보강 | 조회된 현행 조문과 NCS 통제만 근거로 사람 검토용 초안을 만듭니다. |
+| 다중 인터페이스 | 정적 웹, CLI, 로컬 MCP, 읽기 전용 원격 MCP를 제공합니다. |
+
+현재 기본 데이터에는 법령 표현 규칙 19개, 검토 질문 52개, 절차·정보 슬롯
+11개와 법령 스냅샷 6종이 들어 있습니다. 정규화 이후에도 결과의 offset과
+인용문은 입력 원문을 그대로 가리킵니다.
+
+## AI·현행 법령 보강
+
+보강 기능은 다음 조건을 모두 충족해야 활성화됩니다.
+
+1. Korean Law MCP가 연결되어 있을 것
+2. Claude, GPT, Gemini 중 하나 이상의 서버 API 키가 설정되어 있을 것
+3. 사용자가 웹에서 보강을 켜고 전송 범위를 확인한 뒤 **보강 실행**을 누를 것
+
+보강은 필수가 아닌 선택 기능이며 서버 설정이 있어야 동작합니다. 현재 공개 배포
+(`fairmcp.vercel.app`)는 2026-10-13 확인 시 `GET /api/assisted-review`가
+`ready: false`, `ai_configured: false`로, AI API 키가 설정되어 있지 않았습니다.
+이 상태에서는 보강 스위치가 사유와 함께 비활성으로 표시되며 보강 결과를 받을 수 없습니다.
+기본 점검에는 영향이 없습니다.
+
+서버에 둘 이상의 제공자를 설정하면 웹에서 요청마다 AI를 선택할 수 있습니다.
+
+| 웹 표시 | API 방식 | 키 환경변수 | 기본 모델 |
+|---|---|---|---|
+| Claude | Anthropic Messages | `FAIRPOST_ANTHROPIC_API_KEY` | `claude-sonnet-5` |
+| GPT | OpenAI Responses | `FAIRPOST_OPENAI_API_KEY` | `gpt-5.6-terra` |
+| Gemini | Gemini generateContent | `FAIRPOST_GEMINI_API_KEY` | `gemini-3.6-flash` |
+
+모델은 각각 `FAIRPOST_ANTHROPIC_MODEL`, `FAIRPOST_OPENAI_MODEL`,
+`FAIRPOST_GEMINI_MODEL`로 바꿀 수 있습니다. 여러 제공자가 준비된 경우
+`FAIRPOST_AI_PROVIDER=anthropic|openai|gemini`가 최초 선택값을 정합니다.
+
+```powershell
+$env:FAIRPOST_KOREAN_LAW_MCP_URL = "https://korean-law-mcp.fly.dev/mcp"
+$env:FAIRPOST_AI_PROVIDER = "anthropic"
+$env:FAIRPOST_ANTHROPIC_API_KEY = "<server-side-key>"
+
+python -m mcp_server.local_runtime web
+```
+
+GPT 또는 Gemini를 사용하려면 마지막 키 변수만 해당 제공자 변수로 바꾸면 됩니다.
+공개 웹에 연결하려면 같은 변수를 Vercel의 Production Environment Variables에
+설정하고 다시 배포해야 합니다. API 키를 브라우저 코드나 저장소에 넣지 마세요.
+
+요청 계약은 [Anthropic Messages](https://platform.claude.com/docs/en/api/messages/create),
+[OpenAI Responses](https://platform.openai.com/docs/api-reference/responses/create),
+[Gemini generateContent](https://ai.google.dev/api/generate-content) 공식 문서를 따릅니다.
+
+### 정보 전송 경계
+
+- 웹은 **보강 실행**을 누르기 전에는 공고문을 전송하지 않습니다. 보강을 켜거나 AI·조직 조건을
+  바꾸는 것만으로는 요청하지 않습니다.
+- FairPost 서버는 실행된 요청의 공고문을 다시 검사하지만 영속 저장하지 않습니다.
+- Korean Law MCP에는 `법령명·조문번호`만 전달합니다.
+- AI API에는 탐지 문구(항목당 최대 1,000자), 규칙 설명·대안 표현, 조회된 현행 조문, 관련 NCS
+  통제와 조직 조건(공공·민간, 세부유형, 규모)만 전달하며 공고문 전문은 보내지 않습니다.
+- 이메일, 전화번호와 주민등록번호형 직접식별정보는 AI 전송 전에 마스킹합니다.
+- 네이티브 API 키는 각 제공자의 공식 호스트에만 전송합니다.
+- 법령 조회에 실패하면 AI가 현행법을 추측하지 않도록 AI 호출도 중단합니다.
+- 보강 API는 기본 5회/분으로 제한됩니다.
+
+이전 `FAIRPOST_AI_API_URL`, `FAIRPOST_AI_API_KEY`, `FAIRPOST_AI_MODEL` 방식도
+OpenAI 호환 로컬 모델이나 사내 게이트웨이를 위해 유지합니다. 원격 주소는
+HTTPS가 필수이며, 루프백 주소만 HTTP와 무인증을 허용합니다.
+
+자세한 운영 설정은 [Vercel 배포 가이드](vercel-deployment.md)를 참고하세요.
+
+## MCP 연결
+
+### 로컬 MCP
+
+설치를 마친 뒤 실행합니다.
+
+```powershell
+fairpost-mcp
+claude mcp add --transport http --scope project fairpost http://127.0.0.1:8000/mcp
+```
+
+저장소의 [.mcp.json](../.mcp.json)에도 같은 프로젝트 설정이 들어 있습니다.
+
+```json
+{
+  "mcpServers": {
+    "fairpost": {
+      "type": "http",
+      "url": "http://127.0.0.1:8000/mcp"
+    }
+  }
+}
+```
+
+로컬 MCP는 다음 열 개 도구를 제공합니다.
+
+- `check_job_posting`: 표현·누락·질문 검토
+- `check_job_posting_structured`: finding→질문→근거·원문 위치의 기계 판독 구조
+- `prepare_hr_review`: 점검 결과, NCS 통제와 선택적 현행 조문 조회
+- `next_review_question`: 아직 답하지 않은 질문과 진행률
+- `save_answer`: 조직·질문별 로컬 답변 저장
+- `get_saved_answers`: 저장된 답변 조회
+- `start_role_review`: 다중 역할 검토 시작(공고 원문 대신 fingerprint만 로컬에 저장)
+- `record_review_event`: 역할별 확인·수정 요청·이슈 이벤트 추가
+- `get_role_review`: 검토 패킷, 참여·미참여 역할과 미해결 이슈 조회
+- `purge_role_review`: 로컬 역할 검토 패킷 삭제(`packet_id`를 빼면 전체 삭제, 입력 이름이 틀리면 지우지 않고 오류)
+
+점검해서 나온 표현이 없고 입력이 주소나 파일 이름 한 줄로 보이면, 결과 대신 공고 본문을 넣으라고 안내합니다.
+
+답변은 `~/.fairpost/answers.json`에, 역할 검토 패킷은
+`~/.fairpost/review_packets.json`에 평문으로 저장되며 자동 만료되지 않습니다.
+공용 PC에서는 저장하지 마세요. `fairpost purge-answers`로 전체 답변을,
+`fairpost purge-answers --org-id <조직 ID>`로 특정 조직 답변을 삭제할 수 있습니다.
+
+### Vercel 원격 MCP
+
+| 용도 | 엔드포인트 |
+|---|---|
+| 일반 읽기 전용 MCP | `https://fairmcp.vercel.app/api/mcp` |
+| Claude 호환 읽기 전용 MCP | `https://fairmcp.vercel.app/api/claude-mcp` |
+| 상태 확인 | `https://fairmcp.vercel.app/api/health` |
+
+원격 MCP는 Bearer 인증을 사용하며 답변 저장 도구와 임의 `org_id`를 받지 않습니다.
+공고문은 Vercel 서버에서 처리되므로 완전한 기기 내 처리가 필요하면 정적 웹,
+CLI 또는 루프백 로컬 MCP를 사용하세요.
+
+### 별도 Korean Law MCP 연결
+
+HTTP 서버는 다음과 같이 설정합니다.
+
+```powershell
+$env:FAIRPOST_KOREAN_LAW_MCP_URL = "https://<Korean-Law-MCP>/mcp"
+$env:FAIRPOST_KOREAN_LAW_MCP_TOKEN = "<token>"  # 필요한 경우만
+fairpost-mcp
+```
+
+stdio 서버는 실행 파일과 인자를 분리합니다.
+
+```powershell
+$env:FAIRPOST_KOREAN_LAW_MCP_COMMAND = "<law-mcp-command>"
+$env:FAIRPOST_KOREAN_LAW_MCP_ARGS = '["--stdio"]'
+$env:FAIRPOST_KOREAN_LAW_MCP_ENV_ALLOWLIST = "LAW_OPEN_API_OC"
+fairpost-mcp
+```
+
+기본 도구 이름은 `search_law`, `get_law_text`입니다. 다른 이름은
+`FAIRPOST_KOREAN_LAW_SEARCH_TOOL`, `FAIRPOST_KOREAN_LAW_TEXT_TOOL`로 지정합니다.
+연결이 없거나 실패하면 스냅샷을 현행으로 가장하지 않고 `not_configured` 또는
+`upstream_unavailable` 상태를 반환합니다. 조회는 전체 25초 안에서 조문별로 진행하므로
+일부 조문이 실패해도 이미 받은 조문은 유지합니다.
+
+설정 JSON으로 지정할 때 실행 명령 관련 키(`FAIRPOST_KOREAN_LAW_MCP_COMMAND`ㆍ`_ARGS`ㆍ
+`_CWD`ㆍ`_ENV_ALLOWLIST`)는 `fairpost web --config <파일>`로 직접 지정한 파일이나
+`~/.fairpost/.env.fairpost.local.json`에서만 사용합니다. 현재 폴더의
+`.env.fairpost.local.json`에 있으면 무시하고 알립니다.
+
+## 동작 구조
+
+```text
+채용공고 원문
+   │
+   ├─ 정규화 ── 원문 offset 매핑 유지
+   ├─ 법령 표현 규칙 19개 ── finding + 근거 + 수정 대안
+   ├─ 절차·정보 슬롯 11개 ── 확인되지 않은 항목
+   └─ 검토 질문 52개 ─────── 우선순위 + 발동 문맥
+                                  │
+                                  ├─ Web / CLI / MCP
+                                  └─ 선택 시 Korean Law MCP → AI 검토 초안
+```
+
+법령 조문만 `law` finding의 직접 근거로 사용합니다. NCS 가이드, FAQ와 우수사례는
+법 위반 판정이 아니라 담당자 질문과 운영 통제의 근거로만 사용합니다.
+
+## 검증 상태와 한계
+
+현재 버전은 `0.3.0` 릴리스 후보입니다. 사람 평가 등 v1.0 필수 조건이 남아 있어 엄격 릴리스
+준비 상태는 `blocked`입니다([로드맵](roadmap.md)).
+
+| 항목 | 현재 증거 |
+|---|---|
+| 자동화 테스트 | [2026-10-13 추가 통합 검증 기록](improvements-2026-10-13-extension.md)에 전체 회귀·브라우저·설치·배포 결과를 기록. 현재 값은 `python -m pytest`로 재현하고, 후보별 수치와 해시는 `reports/build_artifact*.json`에 보관 |
+| 엔진 동등성 | 같은 train 공고 2,310건에서 Python·JavaScript 결과 불일치 0. 사람 라벨에 따른 법률 정확도 평가와는 별도 |
+| 데이터 규칙 | 71개 = 법령 표현 규칙 19개 + 검토 질문 카드 52개 (절차·정보 슬롯 11개는 별도) |
+| 배포 형태 | 정적 웹 + CLI + 로컬 MCP + Vercel MCP + 선택형 AI·법령 보강 API |
+
+```powershell
+python -m pytest
+python tools\validate_data.py
+python tools\export_web_bundle.py --check
+python tools\export_posting_templates.py --check
+python tools\verify_web_parity.py
+python tools\verify_distribution.py
+```
+
+규칙, 슬롯, 질문 또는 엔진 코드를 바꾸면 릴리스 증거가 stale이 되거나 `historical`로 남을 수 있습니다. 비공개 코퍼스(`.corpus*`)가 있는 PC에서 아래 명령으로 갱신 대상을 먼저 확인한 뒤 다시 만듭니다.
+
+```powershell
+python tools\refresh_evidence.py --plan
+python tools\refresh_evidence.py
+```
+
+절차와 예외는 [릴리스 증거 버전 관리](evidence-versioning.md)를 참고합니다.
+
+자동화 테스트 통과는 법률 정확도나 현장 유용성의 증명이 아닙니다. v1.0 차단 조건은
+[로드맵](roadmap.md)의 P0를 기준으로 추적합니다. 사람이 확정한 홀드아웃 평가(G1·G2),
+허가된 독립 민간 출처, 운영 CI·외부 클라이언트 증거와 릴리스 동결 등이 해당합니다.
+실제 채용담당자 파일럿과 공개 원격 MCP의 전역 남용 방어는 현재 로드맵 P0 표에는
+없고, 각각 로드맵의 P1·실행안과 [Vercel 배포 가이드](vercel-deployment.md)(익명 경로를
+일반 공개하기 전의 조건)에서 다룹니다. 두 항목을 v1.0 차단 조건에 포함할지는
+프로젝트 소유자의 결정 사항입니다.
+
+법령 스냅샷은 국가법령정보센터 Open API의 조문, 시행일과 SHA-256 해시를
+`data/statutes/`에 보관합니다. NCS 근거는
+[NCS 공정채용 누리집](https://www.ncs.go.kr/blind/index.do)의 소개, 프로세스,
+평가샘플과 검증된 가이드를 전처리해 사용합니다. 공개 채용공고 코퍼스는 규칙
+개발과 오프라인 평가에만 사용하며 원문과 비공개 검토 큐는 Git에 배포하지 않습니다.
+
+주요 문서:
+
+- [요구사항 추적표](prd-traceability.md)
+- [완료 감사와 남은 외부 조건](completion-audit.md)
+- [v1.0 로드맵](roadmap.md)
+- [평가 무결성 프로토콜](evaluation-protocol.md)
+- [질문 관련성 감사](question-relevance-audit.md)
+- [법령 유지관리 절차](statute-maintenance.md)
+- [능력중심 채용 가이드 적용 맵](ability-based-hiring-guide-map.md)
+- [AI 에이전트 검토 기록](ai-agent-review-2026-08-31.md)

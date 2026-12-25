@@ -690,8 +690,8 @@ const PRIVATE_MARK = "개선흐름-PRIVATE-DRAFT";
   assert.equal(app.toast(), "반영했습니다. '검토 메모 만들기'를 다시 눌러 확인하세요.");
   assert.equal(app.el("posting-undo").getAttribute("aria-disabled"), "false");
   app.apply(0);
-  assert.equal(app.posting.value, rewritten, "stale apply never edits");
-  assert.equal(app.toast(), "공고문이 바뀌었습니다. 다시 검토한 뒤 반영하세요.");
+  assert.equal(app.posting.value, rewritten, "the same line is not put in twice");
+  assert.equal(app.toast(), "고쳐 쓴 내용이 지금 줄과 같습니다. 바꿀 내용을 직접 쓴 뒤 반영하세요.");
   app.check();
   await tick();
   const rewriteImprovement = app.el("improvement-content").innerHTML;
@@ -1595,6 +1595,149 @@ const PRIVATE_MARK = "개선흐름-PRIVATE-DRAFT";
     assert.equal(staleNote.hidden, true);
     assert.equal(stale.el("copy-button").getAttribute("aria-disabled"), null);
     ux.staleExplained = { copy: true, rewrite: true, recheckButton: true };
+  }
+
+  // 8c-2. Several cards in one go: the lines of the other cards follow the
+  // edits the cards make, and only an edit by hand locks them.
+  {
+    const lines = ["행정직 채용", "- 35세 이하 남녀", "- 용모 단정한 분", "- 이력서(사진 부착), 부모 직업 기재", "문의는 인사팀"];
+    const chain = boot({ templates: "file" });
+    const start = () => { chain.type(lines.join("\n")); chain.check(); };
+    const quotes = () => [...chain.el("easy-result").innerHTML.matchAll(/<q class="easy-quote">([^<]*)<\/q>/gu)].map((match) => match[1]);
+    const drafts = () => [...chain.el("easy-result").innerHTML.matchAll(/data-rewrite-draft="\d+"[^>]*>([^<]*)<\/textarea>/gu)].map((match) => match[1]);
+    const posting = (changes) => lines.map((line, index) => changes[index] || line).join("\n");
+    start();
+    const found = quotes();
+    assert.ok(found.length >= 3 && found[0] === "35세 이하", found.join("|"));
+    assert.deepEqual(drafts().slice(0, 2), lines.slice(1, 3));
+
+    chain.draft(0, "- 연령 제한 없음, 관련 경력을 살펴봅니다");
+    chain.draft(1, "- 고객 응대 경험");
+    chain.posting.focused = false;
+    chain.apply(1);
+    assert.equal(chain.posting.value, posting({ 2: "- 고객 응대 경험" }));
+    assert.equal(chain.posting.focused, false, "the reader stays at the card while others wait");
+    assert.ok(chain.toast().startsWith("반영했습니다. 다른 카드의 줄도 이어서"), chain.toast());
+    chain.apply(0); // above the first edit
+    chain.draft(2, "- 직무 관련 경력 기재"); // below both, on the moved line
+    chain.apply(2);
+    const all = posting({ 1: "- 연령 제한 없음, 관련 경력을 살펴봅니다", 2: "- 고객 응대 경험", 3: "- 직무 관련 경력 기재" });
+    assert.equal(chain.posting.value, all);
+    // The result is still the old one: the memo stays locked until the review.
+    assert.equal(chain.el("copy-button").getAttribute("aria-disabled"), "true");
+    assert.equal(chain.el("stale-recheck").hidden, false);
+
+    // Undo takes the last line back, and the card can put it in again.
+    chain.el("posting-undo").trigger("click");
+    assert.equal(chain.posting.value, posting({ 1: "- 연령 제한 없음, 관련 경력을 살펴봅니다", 2: "- 고객 응대 경험" }));
+    chain.draft(2, "- 직무 관련 경력 기재");
+    chain.apply(2);
+    assert.equal(chain.posting.value, all);
+    chain.click("[data-rewrite-recheck]", { rewriteRecheck: "2" });
+    assert.equal(chain.el("stale-recheck").hidden, true);
+    assert.deepEqual(quotes(), []);
+
+    // An example sentence put in above or below moves the lines as well.
+    start();
+    chain.posting.selectionStart = 0;
+    chain.posting.selectionEnd = 0;
+    chain.posting.trigger("select");
+    chain.insert("result_notice", "cursor");
+    const example = chain.posting.value.slice(0, chain.posting.value.length - lines.join("\n").length);
+    assert.ok(example.length > 5);
+    chain.draft(1, "- 고객 응대 경험");
+    chain.apply(1);
+    assert.equal(chain.posting.value, example + posting({ 2: "- 고객 응대 경험" }));
+
+    // An edit by hand locks every card, and nothing is put in.
+    chain.draft(0, "- 경력 무관");
+    chain.type(`${chain.posting.value}\n덧붙인 줄`);
+    const byHand = chain.posting.value;
+    chain.apply(0);
+    assert.equal(chain.posting.value, byHand);
+    assert.equal(chain.toast(), "공고문이 바뀌었습니다. 다시 검토한 뒤 반영하세요.");
+    // The draft that was not put in is there again after the review, shown.
+    chain.check();
+    assert.equal(drafts()[quotes().indexOf("35세 이하")], "- 경력 무관");
+    assert.equal((chain.el("easy-result").innerHTML.match(/<details class="rewrite-detail" open>/gu) || []).length, 1);
+
+    // Two cards on one line: what the reader wrote for the second is not put
+    // over the first edit; without a draft the second goes on from the new line.
+    start();
+    const shared = drafts().flatMap((line, index) => (line === lines[3] ? [index] : []));
+    assert.equal(shared.length, 2, found.join("|"));
+    chain.draft(shared[0], "- 부모 직업 기재");
+    chain.draft(shared[1], "- 이력서(사진 부착)");
+    chain.apply(shared[0]);
+    chain.apply(shared[1]);
+    assert.equal(chain.posting.value, posting({ 3: "- 부모 직업 기재" }));
+    chain.draft(shared[1], "");
+    start();
+    chain.draft(shared[1], lines[3]);
+    chain.draft(shared[0], "- 부모 직업 기재");
+    chain.apply(shared[0]);
+    chain.draft(shared[1], "- 학력 무관");
+    chain.apply(shared[1]);
+    assert.equal(chain.posting.value, posting({ 3: "- 학력 무관" }));
+  }
+
+  // 8c-2b. Undo after another review, and drafts for a line that changed.
+  {
+    const later = boot({ templates: "file" });
+    const quotes = () => [...later.el("easy-result").innerHTML.matchAll(/<q class="easy-quote">([^<]*)<\/q>/gu)].map((match) => match[1]);
+    later.type("행정직 채용\n- 35세 이하 지원\n- 남성 지원자만 가능");
+    later.check();
+    later.draft(0, "- 연령 제한 없음");
+    later.apply(0);
+    later.check();
+    assert.equal(quotes().length, 1);
+    later.draft(0, "- 성별 제한 없음");
+    later.el("posting-undo").trigger("click");
+    const undone = "행정직 채용\n- 35세 이하 지원\n- 남성 지원자만 가능";
+    assert.equal(later.posting.value, undone);
+    later.apply(0); // this card belongs to the later review
+    assert.equal(later.posting.value, undone, "no other line is replaced");
+    later.check();
+    assert.equal(quotes().length, 2);
+    assert.ok(later.el("easy-result").innerHTML.includes(">- 성별 제한 없음</textarea>"));
+
+    later.type("사무원 모집\n- 이력서(사진 부착), 부모 직업 기재");
+    later.check();
+    const names = quotes();
+    assert.equal(names.length, 2, names.join("|"));
+    const photo = names.findIndex((name) => name.includes("사진"));
+    later.draft(1 - photo, "- 이력서(사진 부착)");
+    later.draft(photo, "- 이력서, 부모 직업 기재");
+    later.apply(photo);
+    later.check();
+    assert.deepEqual(quotes(), [names[1 - photo]]);
+    const kept = later.el("easy-result").innerHTML;
+    assert.ok(kept.includes(">- 이력서(사진 부착)</textarea>"), "the unused draft is not dropped");
+    assert.ok(kept.includes("그사이 이 줄이 바뀌었습니다"));
+    later.type("사무원 모집\n- 이력서, 부모 직업 기재 ");
+    later.check();
+    later.check();
+  }
+
+  // 8c-3. An address or a file name in place of the posting gives no result; a
+  // posting of one line that ends in a file name does.
+  {
+    const address = boot({ templates: "file" });
+    ["https://example.com/jobs/1", " www.example.or.kr/recruit?id=9\n", "C:\\공고\\채용 공고.hwp", "채용공고.pdf"].forEach((text) => {
+      address.type(text);
+      address.check();
+      assert.equal(address.el("easy-result").innerHTML, "", text);
+      assert.equal(address.el("posting-input-error").hidden, false, text);
+      assert.ok(address.toast().includes("주소나 파일 이름 한 줄로"), text);
+    });
+    ["사무원 모집\nhttps://example.com/jobs/1", "사무직 채용: 경력 무관, 제출서류: 이력서.pdf", "여성만 지원 가능 이력서.hwp"].forEach((text) => {
+      address.type("");
+      address.el("clear-button").trigger("click");
+      address.type(text);
+      address.check();
+      assert.ok(address.el("easy-result").innerHTML.includes("easy-headline"), text);
+    });
+    assert.equal(address.el("posting-input-error").hidden, true);
   }
 
   // 8d. WEB-4 (script part): toast time follows the message; book entry flow.

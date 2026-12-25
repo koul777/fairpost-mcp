@@ -782,6 +782,36 @@ def test_local_runtime_assisted_review_is_not_gated(monkeypatch) -> None:
     assert calls == ["여성만 지원 가능"]
 
 
+@pytest.mark.parametrize("extra", ["[" * 20_000 + "]" * 20_000, "9" * 5_000], ids=["nesting", "digits"])
+def test_json_the_parser_gives_up_on_is_a_bad_request(monkeypatch, extra) -> None:
+    """The first raises RecursionError and the second a plain ValueError."""
+    try:
+        json.loads(extra)
+    except (ValueError, RecursionError):
+        pass
+    else:
+        pytest.skip("this Python reads JSON nested this deep")
+    calls = _assist_gate_setup(monkeypatch)
+    monkeypatch.delenv("VERCEL", raising=False)
+    from mcp_server.local_runtime import create_local_app
+
+    async def exercise():
+        async with httpx.AsyncClient(
+            transport=httpx.ASGITransport(app=create_local_app()),
+            base_url="http://127.0.0.1:8000",
+        ) as client:
+            return await client.post(
+                "/api/assisted-review",
+                headers={"Origin": "http://127.0.0.1:8000", "Content-Type": "application/json"},
+                content='{"assist_enabled": true, "text": "공고", "extra": ' + extra + "}",
+            )
+
+    response = anyio.run(exercise)
+    assert response.status_code == 400
+    assert response.json()["reason"] == "요청 본문이 올바른 JSON이 아닙니다."
+    assert calls == []
+
+
 # --- fair rate limiting, Korean reasons, health caching ---------------------
 # Documentation-range addresses only (RFC 5737).
 CLIENT_A = "192.0.2.10"

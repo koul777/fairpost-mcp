@@ -98,7 +98,8 @@ def posting_fingerprint(posting_text: str) -> str:
 def _bounded_id(value: Any, field_name: str) -> str:
     if not isinstance(value, str) or not _ID_RE.fullmatch(value):
         raise ReviewPacketError(
-            f"{field_name} must be 1-128 ASCII characters and start with a letter or digit"
+            f"{field_name}는 영문이나 숫자로 시작하고 영문ㆍ숫자와 _ . : - 만 쓴 "
+            "1~128자여야 합니다(한글과 빈칸은 쓸 수 없습니다)"
         )
     return value
 
@@ -394,6 +395,6 @@ class ReviewPacket:
     def from_json(cls, value: str) -> "ReviewPacket":
         try:
             payload = json.loads(value)
-        except (TypeError, json.JSONDecodeError) as exc:
+        except (TypeError, ValueError, RecursionError) as exc:
             raise ReviewPacketError("review packet JSON is invalid") from exc
         return cls.from_dict(payload)

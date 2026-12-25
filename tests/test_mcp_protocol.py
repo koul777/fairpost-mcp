@@ -193,7 +193,7 @@ def test_stdio_mcp_protocol_lists_and_calls_all_tools(tmp_path: Path) -> None:
                 assert save_tool.annotations is not None
                 assert save_tool.annotations.readOnlyHint is False
                 assert save_tool.annotations.destructiveHint is True
-                assert "replaces an existing answer" in save_tool.description
+                assert "새 답변으로 바꿉니다" in save_tool.description
                 assert purge_tool.annotations is not None
                 assert purge_tool.annotations.readOnlyHint is False
                 assert purge_tool.annotations.destructiveHint is True

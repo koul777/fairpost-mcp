@@ -2,15 +2,18 @@ from __future__ import annotations
 
 from dataclasses import asdict, dataclass
 from datetime import datetime, timezone
+import json
 import logging
 import os
+import re
 from typing import Annotated, Any, Literal
 import uuid
 
 from mcp.server.fastmcp import FastMCP
-from pydantic import Field
+from mcp.server.fastmcp.exceptions import ToolError
+from pydantic import Field, ValidationError
 from mcp.server.transport_security import TransportSecuritySettings
-from mcp.types import ToolAnnotations
+from mcp.types import TextContent, ToolAnnotations
 
 from core import FairpostEngine
 from core.review_packet import (
@@ -155,11 +158,44 @@ VERBATIM_TEXT_INSTRUCTION = (
     "그대로 제시하십시오."
 )
 
+# The same names as the browser's role-review form (web/index.html).
+CHOICE_LABELS = {
+    "stage": {
+        "analysis": "분석",
+        "design": "설계",
+        "development": "개발",
+        "implementation": "운영",
+        "evaluation": "평가",
+    },
+    "role": {
+        "chair": "위원장",
+        "hr_owner": "인사 운영책임자",
+        "job_sme": "직무전문가",
+        "interviewer": "면접위원",
+        "policy_reviewer": "정책검토자",
+        "auditor": "감사자",
+        "candidate_advocate": "지원자 대변인",
+    },
+    "action": {
+        "note": "메모",
+        "confirm": "확인",
+        "edit_requested": "수정 요청",
+        "escalate": "위원장에게 이관",
+        "resolve": "해결 기록",
+    },
+}
+
+
+def _choices(argument: str) -> str:
+    return ", ".join(f"{value}({label})" for value, label in CHOICE_LABELS[argument].items())
+
+
 PostingText = Annotated[
     str,
     Field(
         description=(
             "점검할 채용공고 원문 전체(평문). 비어 있거나 공백뿐이면 거부합니다. "
+            "주소나 파일은 열지 않으므로 공고 본문을 옮겨 넣으십시오. "
             f"최대 {MAX_POSTING_CHARS:,}자이며 더 긴 공고는 나누어 점검하십시오. "
             + REMOTE_BODY_LIMIT_NOTE
         ),
@@ -253,17 +289,18 @@ PostingFingerprint = Annotated[
 ]
 StageArgument = Annotated[
     ReviewStage,
-    Field(description="NCS 공정채용 검토 단계."),
+    Field(description=f"NCS 공정채용 검토 단계: {_choices('stage')}."),
 ]
 RoleArgument = Annotated[
     ReviewRole,
-    Field(description="이벤트를 남기는 검토 역할."),
+    Field(description=f"이벤트를 남기는 검토 역할: {_choices('role')}."),
 ]
 ActionArgument = Annotated[
     ReviewAction,
     Field(
         description=(
-            "이벤트 종류. resolve는 resolves_event_id로 해결할 이벤트를 지정해야 합니다."
+            f"이벤트 종류: {_choices('action')}. "
+            "resolve는 resolves_event_id로 해결할 이벤트를 지정해야 합니다."
         )
     ),
 ]
@@ -303,6 +340,18 @@ ResolvesEventId = Annotated[
 ]
 
 
+# The whole input looks like one web address, or one file name or path. A posting of
+# one line can end in a file name too ("여성만 지원 가능 이력서.hwp"), so the look
+# alone never keeps a text from being checked.
+_ADDRESS_ONLY = re.compile(r"(?:https?://|www\.)\S+", re.IGNORECASE)
+_FILE_ONLY = re.compile(
+    r"""["']?(?:(?:file:/{2,3}(?:[A-Za-z]:)?|[A-Za-z]:[\\/]|\\\\|~?/|\.{1,2}[\\/])"""
+    r"""[^\r\n:*?"<>|]{1,400}|[^\r\n:,*?"<>|]{1,60})"""
+    r"""\.(?:hwpx?|pdf|docx?|odt|rtf|txt|md|html?|jpe?g|png|zip)["']?""",
+    re.IGNORECASE,
+)
+
+
 def _validated_posting_text(text: str) -> str:
     """Reject inputs that would give a plausible but meaningless result."""
 
@@ -314,6 +363,15 @@ def _validated_posting_text(text: str) -> str:
         raise ValueError(
             f"공고문은 최대 {MAX_POSTING_CHARS:,}자까지 점검할 수 있습니다"
             f"(입력 {len(text):,}자). 공고를 나누어 점검하십시오."
+        )
+    # "No findings" for an address reads like a posting with nothing to look at.
+    only = text.strip()
+    if (
+        _ADDRESS_ONLY.fullmatch(only) or _FILE_ONLY.fullmatch(only)
+    ) and not engine.check(text).findings:
+        raise ValueError(
+            "text가 주소나 파일 이름 한 줄로 보여 점검 결과를 내지 않았습니다. 이 도구는 "
+            "주소나 파일을 열지 않습니다. 공고 본문을 옮겨 text에 넣으십시오."
         )
     return text
 
@@ -365,7 +423,73 @@ LIVE_LAW_REVIEW_ANNOTATIONS = ToolAnnotations(
     openWorldHint=True,
 )
 
-mcp = FastMCP(
+
+def _argument_problems(error: ValidationError) -> str:
+    """Say what is wrong with a call without repeating the values sent in it.
+
+    The library's own message quotes them, and they can hold posting text.
+    """
+    problems = []
+    for item in error.errors(include_url=False, include_input=False):
+        argument = str(item["loc"][0]) if item["loc"] else "입력"
+        if item["type"] == "missing":
+            problem = "꼭 필요한 입력인데 없습니다"
+        elif item["type"] == "literal_error" and argument in CHOICE_LABELS:
+            problem = f"다음 가운데 하나를 쓰십시오: {_choices(argument)}"
+        elif item["type"] == "string_type":
+            problem = "문자열이어야 합니다"
+        else:
+            problem = item["msg"]
+        problems.append(f"{argument}: {problem}.")
+    return " ".join(problems)
+
+
+def _compact(block: Any) -> Any:
+    if not isinstance(block, TextContent):
+        return block
+    try:
+        value = json.loads(block.text)
+    except ValueError:
+        return block
+    text = json.dumps(value, ensure_ascii=False, separators=(",", ":"))
+    return block.model_copy(update={"text": text})
+
+
+class FairpostMCP(FastMCP):
+    """FastMCP with calls that fail clearly and shorter structured text."""
+
+    async def call_tool(self, name: str, arguments: dict[str, Any]) -> Any:
+        tool = self._tool_manager.get_tool(name)
+        known = list(tool.parameters.get("properties", {})) if tool else []
+        unknown = [item for item in arguments if item not in known]
+        names = (
+            f"이 도구에 없는 입력 이름이 있습니다: {', '.join(item[:40] for item in unknown[:5])}. "
+            f"쓸 수 있는 이름: {', '.join(known)}."
+        )
+        # FastMCP drops a misspelled name. purge_role_review without a
+        # packet_id deletes every packet, so a tool that deletes does not run.
+        if unknown and tool and tool.annotations and tool.annotations.destructiveHint:
+            raise ToolError(f"{name}: 실행하지 않았습니다. {names}")
+        try:
+            result = await super().call_tool(name, arguments)
+        except ToolError as error:
+            cause = error.__cause__
+            # Only the check of the arguments; a tool's own errors stay as they are.
+            if not tool or not isinstance(cause, ValidationError) or (
+                cause.title != tool.fn_metadata.arg_model.__name__
+            ):
+                raise
+            problems = _argument_problems(cause) + (f" {names}" if unknown else "")
+            raise ToolError(f"{name}: 입력이 맞지 않습니다. {problems}") from None
+        # The text beside structured content is the same JSON. FastMCP indents
+        # it, which makes it about a third longer for the model that reads it.
+        if isinstance(result, tuple):
+            content, structured = result
+            return [_compact(block) for block in content], structured
+        return result
+
+
+mcp = FairpostMCP(
     "fairpost",
     instructions=(
         "채용공고문을 규칙 기반으로 점검합니다. check_job_posting은 findings/"
@@ -385,7 +509,7 @@ mcp = FastMCP(
     stateless_http=True,
     transport_security=_transport_security_from_environment(),
 )
-public_mcp = FastMCP(
+public_mcp = FairpostMCP(
     "fairpost",
     instructions=(
         "Use deterministic evidence to support a human review of job postings. "
@@ -403,7 +527,7 @@ public_mcp = FastMCP(
     stateless_http=True,
     transport_security=_transport_security_from_environment(),
 )
-claude_mcp = FastMCP(
+claude_mcp = FairpostMCP(
     "fairpost-readonly",
     instructions=(
         "채용공고문을 규칙 기반으로 점검하는 공개 읽기 전용 도구입니다. "
@@ -475,8 +599,42 @@ def _saved_answers(org_id: str | None) -> dict[str, str]:
     return _load_saved_answers(org_id)[0]
 
 
+PRIORITY_LABELS = {"high": "우선 검토", "medium": "검토", "low": "참고"}
+# The line boundaries of str.splitlines, which web/app.js counts by as well.
+_LINE_BREAK = re.compile(r"\r\n|[\n\r\v\f\x1c-\x1e\x85\u2028\u2029]")
+
+
+# Posting wording that a Markdown client would not show as written: a link
+# ("[붙임1](응시원서)") or image, a tag ("<b>"), and a backslash before a mark.
+_MARKDOWN_ACTIVE = re.compile(r"\\(?=[!-/:-@\[-`{-~])|\[(?=[^\[\]]*\]\()|<(?=[A-Za-z/!?])")
+
+
+def _as_written(value: str) -> str:
+    """Escape posting wording so that a Markdown client shows it unchanged.
+
+    Marks that work in pairs are escaped only when there are two or more: in
+    "1.5.~1.16. 09:00~18:00" the text between the tildes is struck through.
+    """
+
+    value = _MARKDOWN_ACTIVE.sub(r"\\\g<0>", value)
+    for mark in "~*`":
+        if value.count(mark) > 1:
+            value = value.replace(mark, "\\" + mark)
+    return value
+
+
+def _one_line(value: str) -> str:
+    """A match can span two lines of the posting; a list item or cell cannot."""
+
+    return re.sub(r"\s+", " ", value).strip()
+
+
+def _table_cell(value: str) -> str:
+    return _as_written(_one_line(value)).replace("|", "\\|")
+
+
 def _format_check_result_text(
-    result: CheckResult, *, notice: str | None = None
+    result: CheckResult, *, notice: str | None = None, text: str | None = None
 ) -> str:
     """Render CheckResult as a complete, human-readable plain-text digest.
 
@@ -487,8 +645,15 @@ def _format_check_result_text(
     regardless of the accompanying text. A plain string return is the only
     representation FastMCP never JSON-encodes, so every client shows this
     text as-is. Every finding and question is included (no summarizing or
-    dropping items).
+    dropping items). ``text`` is the checked posting; with it each finding names
+    the line to edit, and without it the section.
     """
+
+    def place(offset: tuple[int, int] | None, section: str | None) -> str:
+        if text is None or offset is None:
+            return _table_cell(section or "-")
+        return f"{len(_LINE_BREAK.findall(text, 0, offset[0])) + 1}번째 줄"
+
     lines: list[str] = [
         result.disclaimer,
         "",
@@ -503,23 +668,24 @@ def _format_check_result_text(
     lines.append("## 1. 관련 법령 표현 검토 후보 (findings)")
     if result.findings:
         lines.append(
-            "| ID | 구분 | 매칭 문구 | 근거 법령·조문 | 검토 우선도 | 대안 표현 |"
+            "| ID | 구분 | 매칭 문구 | 위치 | 근거 법령·조문 | 검토 우선도 | 대안 표현 |"
         )
-        lines.append("|---|---|---|---|---|---|")
+        lines.append("|---|---|---|---|---|---|---|")
         for finding in result.findings:
             law_ref = "ㆍ".join(
                 part for part in (finding.basis.law, finding.basis.article) if part
             )
-            matched = (finding.matched_text or "").replace("|", "\\|")
             alternatives = (
-                " / ".join(finding.alternatives).replace("|", "\\|")
+                _table_cell(" / ".join(finding.alternatives))
                 if finding.alternatives
                 else "-"
             )
+            priority = PRIORITY_LABELS.get(finding.severity or "", "검토")
             lines.append(
-                f'| {finding.id} | {finding.dimension} | "{matched}" | '
-                f"{law_ref or '해당 없음'} | {finding.severity or '미지정'} | "
-                f"{alternatives} |"
+                f"| {finding.id} | {finding.dimension} | "
+                f'"{_table_cell(finding.matched_text or "")}" | '
+                f"{place(finding.offset, finding.section)} | "
+                f"{law_ref or '해당 없음'} | {priority} | {alternatives} |"
             )
     else:
         lines.append("발견된 항목이 없습니다.")
@@ -529,7 +695,8 @@ def _format_check_result_text(
     if found_slots:
         lines.append("## 확인된 안내 항목 (slots)")
         for slot in found_slots:
-            lines.append(f"- [{slot.slot}] {slot.label}: {slot.evidence or '확인됨'}")
+            evidence = _as_written(_one_line(slot.evidence)) if slot.evidence else "확인됨"
+            lines.append(f"- [{slot.slot}] {slot.label}: {evidence}")
     missing_slots = [slot for slot in result.slots if not slot.found]
     if missing_slots:
         lines.append(
@@ -548,9 +715,9 @@ def _format_check_result_text(
             if question.linked_findings:
                 suffixes.append(f"관련 발견: {', '.join(question.linked_findings)}")
             if question.matched_text:
-                suffixes.append(f'매칭 문구: "{question.matched_text}"')
+                suffixes.append(f'매칭 문구: "{_as_written(_one_line(question.matched_text))}"')
             if question.saved_answer:
-                suffixes.append(f"저장된 답변: {question.saved_answer}")
+                suffixes.append(f"저장된 답변: {_as_written(_one_line(question.saved_answer))}")
             suffix = f" ({', '.join(suffixes)})" if suffixes else ""
             return f"- [{question.id}] {question.question}{suffix}"
 
@@ -627,7 +794,7 @@ def check_job_posting(text: PostingText, org_id: LocalOrgId = None) -> str:
     text = _validated_posting_text(text)
     answers, notice = _load_saved_answers(org_id)
     result = engine.check(text, saved_answers=answers)
-    return _format_check_result_text(result, notice=notice)
+    return _format_check_result_text(result, notice=notice, text=text)
 
 
 @claude_mcp.tool(
@@ -648,8 +815,8 @@ def check_job_posting_readonly(text: PostingText) -> str:
     See check_job_posting for why this is plain text with structured_output
     disabled rather than the CheckResult dataclass.
     """
-    result = engine.check(_validated_posting_text(text))
-    return _format_check_result_text(result)
+    text = _validated_posting_text(text)
+    return _format_check_result_text(engine.check(text), text=text)
 
 
 @public_mcp.tool(
@@ -672,7 +839,9 @@ def check_job_posting_public(text: PostingText) -> str:
 @mcp.tool(
     description=(
         "채용공고문의 findings, slots, questions와 근거ㆍ원문 위치를 버전이 있는 "
-        "기계 판독 구조로 반환합니다. 사람의 검토를 지원하는 읽기 전용 도구이며 "
+        "기계 판독 구조로 반환합니다. 다른 프로그램에 넘기거나 글자 위치가 필요할 때 "
+        "쓰며, 응답이 check_job_posting의 여섯 배쯤 됩니다. 사람에게 보여 줄 결과는 "
+        "check_job_posting을 쓰십시오. 읽기 전용이며 "
         "공정성ㆍ적법성ㆍ합격 여부를 판정하지 않습니다."
     ),
     annotations=READ_ONLY_ANNOTATIONS,
@@ -690,13 +859,12 @@ def check_job_posting_structured(
 
 @mcp.tool(
     description=(
-        "Build a structured HR review packet from the deterministic FairPost "
-        "check, the activated preprocessed NCS guidance controls, and optional "
-        "current-law lookups. If a Korean Law MCP endpoint or command is "
-        "configured, only the law name and article number are sent upstream; "
-        "the job posting and organization ID are never sent. The tool is "
-        "read-only, does not persist the posting or analysis, and does not "
-        "judge fairness, legality, or candidate pass/fail outcomes."
+        "점검 결과에 NCS 지침 항목과 (설정된 경우) 현행 법령 조문을 묶어 기계 판독 "
+        "구조로 반환합니다. 조문이나 지침까지 대조할 때 쓰고, 공고 점검만 필요하면 "
+        "check_job_posting을 쓰십시오. Korean Law MCP가 설정되어 있으면 법령 이름과 "
+        "조문 번호만 보내며 공고문과 조직 ID는 보내지 않습니다. 공고나 분석 결과를 "
+        "저장하지 않습니다. 역할별 검토 기록을 남기려면 start_role_review를 쓰십시오. "
+        "공정성ㆍ적법성ㆍ합격 여부를 판정하지 않습니다."
     ),
     annotations=LIVE_LAW_REVIEW_ANNOTATIONS,
     structured_output=True,
@@ -800,7 +968,11 @@ def record_review_event(
         resolves_event_id=resolves_event_id,
     )
     if action == "resolve" and resolves_event_id is None:
-        raise ValueError("resolve action requires resolves_event_id")
+        raise ValueError(
+            "action이 resolve이면 resolves_event_id가 필요합니다"
+            "(resolve requires resolves_event_id). get_role_review로 해결할 "
+            "이벤트의 event_id를 찾아 넣으십시오"
+        )
     # Only start_role_review writes the automatic chair event. A caller-supplied
     # copy would be silently excluded from participation and look automatic.
     reserved_actor = (
@@ -913,6 +1085,7 @@ def _question_payload(question: Question) -> dict[str, Any]:
         "아직 답변이 저장되지 않은 다음 검토 질문 하나와 진행 상황을 반환합니다. "
         "질문은 사전 문구 그대로이며 요약하거나 바꾸지 말고 제시하십시오. "
         "한 번에 한 질문만 묻고 답변은 save_answer로 저장하십시오. "
+        "save_answer에 쓴 org_id를 함께 넣어야 답한 질문을 건너뛰고 다음 질문을 줍니다. "
         "공정성 여부를 판정하지 않습니다."
     ),
     annotations=READ_ONLY_ANNOTATIONS,
@@ -926,6 +1099,11 @@ def next_review_question(
     result = engine.check(text, saved_answers=answers)
     answered = {item.id for item in result.questions if item.saved_answer}
     response = _next_question_response(result, answered)
+    if org_id is None:
+        notice = (
+            "org_id가 없어 저장된 답변을 보지 않고 첫 질문을 반환했습니다. save_answer에 "
+            "쓴 org_id를 함께 넣으면 답한 질문을 건너뜁니다."
+        )
     if notice:
         response["notice"] = notice
     return response
@@ -991,9 +1169,9 @@ def next_review_question_public(
 
 @mcp.tool(
     description=(
-        "Persist an organization's review-question answer in the configured "
-        "answer store. A new answer replaces an existing answer for the same "
-        "organization and question. The raw job posting text is never stored."
+        "사람이 검토 질문에 답한 내용을 조직 ID별로 이 컴퓨터의 답변 파일에 저장합니다. "
+        "같은 조직과 질문의 답변이 이미 있으면 새 답변으로 바꿉니다. "
+        "공고 원문은 저장하지 않습니다."
     ),
     annotations=LOCAL_ANSWER_WRITE_ANNOTATIONS,
 )
@@ -1008,8 +1186,8 @@ def save_answer(
 
 @mcp.tool(
     description=(
-        "Return previously saved review-question answers for one organization "
-        "from the configured answer store."
+        "save_answer로 저장한 답변을 조직 ID 하나에 대해 모두 돌려줍니다"
+        "(question_id와 답변). 저장된 답변이 없으면 빈 결과입니다."
     ),
     annotations=READ_ONLY_ANNOTATIONS,
 )

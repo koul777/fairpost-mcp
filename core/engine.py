@@ -5,7 +5,7 @@ from typing import Any
 
 from .extractor import extract_slots, section_at, source_candidate_allowed, split_sections
 from .loader import Ruleset, load_ruleset
-from .morph import find_matches, found_in_window, is_excluded, normalize
+from .morph import PatternLists, found_in_window, is_excluded, normalize
 from .schema import Basis, CheckResult, Finding, Question, QuestionReference
 
 
@@ -39,6 +39,10 @@ class FairpostEngine:
         local_rules_path: str | Path | None = None,
     ) -> None:
         self.ruleset: Ruleset = load_ruleset(data_dir, local_rules_path)
+        self._question_references: dict[str, QuestionReference] = {}
+        self._patterns = PatternLists(
+            rule["trigger"].get("patterns", ()) for rule in self.ruleset.rules
+        )
 
     def _basis(self, rule: dict[str, Any]) -> Basis:
         payload = rule["basis"]
@@ -57,22 +61,34 @@ class FairpostEngine:
             text=article["text"],
         )
 
-    @staticmethod
-    def _question_reference(rule: dict[str, Any]) -> QuestionReference:
-        basis = rule["basis"]
-        provenance = rule.get("provenance", {})
-        sections = basis.get("sections")
-        if sections is None and provenance.get("source_section"):
-            sections = [str(provenance["source_section"])]
+    def _question_reference(self, rule: dict[str, Any]) -> QuestionReference:
+        reference = self._question_references.get(rule["id"])
+        if reference is None:
+            basis = rule["basis"]
+            provenance = rule.get("provenance", {})
+            sections = basis.get("sections")
+            if sections is None and provenance.get("source_section"):
+                sections = [str(provenance["source_section"])]
+            reference = self._question_references[rule["id"]] = QuestionReference(
+                type=str(basis["type"]),
+                title=basis.get("title") or provenance.get("source_document"),
+                publisher=basis.get("publisher"),
+                year=basis.get("year") if isinstance(basis.get("year"), int) else None,
+                pages=list(basis["pages"]) if isinstance(basis.get("pages"), list) else None,
+                source_url=basis.get("source_url"),
+                accessed_at=basis.get("accessed_at"),
+                sections=list(sections) if isinstance(sections, list) else None,
+            )
+        # Every result gets lists of its own.
         return QuestionReference(
-            type=str(basis["type"]),
-            title=basis.get("title") or provenance.get("source_document"),
-            publisher=basis.get("publisher"),
-            year=basis.get("year") if isinstance(basis.get("year"), int) else None,
-            pages=list(basis["pages"]) if isinstance(basis.get("pages"), list) else None,
-            source_url=basis.get("source_url"),
-            accessed_at=basis.get("accessed_at"),
-            sections=list(sections) if isinstance(sections, list) else None,
+            reference.type,
+            reference.title,
+            reference.publisher,
+            reference.year,
+            reference.pages and list(reference.pages),
+            reference.source_url,
+            reference.accessed_at,
+            reference.sections and list(reference.sections),
         )
 
     def _fired_match(
@@ -81,6 +97,7 @@ class FairpostEngine:
         sections: list[Any],
         slots_by_id: dict[str, Any],
         rule: dict[str, Any],
+        candidates: list[Any],
     ) -> tuple[bool, Any, bool]:
         """Return whether the rule fired, its match, and whether it was suppressed.
 
@@ -90,7 +107,6 @@ class FairpostEngine:
         trigger = rule["trigger"]
         if trigger["type"] == "absence":
             return not slots_by_id[trigger["field"]].found, None, False
-        candidates = find_matches(source, trigger["patterns"])
         match = next(
             (
                 candidate
@@ -137,9 +153,11 @@ class FairpostEngine:
 
         fired: dict[str, Any] = {}
         suppressed: set[str] = set()
-        for rule in self.ruleset.rules:
+        for rule, candidates in zip(
+            self.ruleset.rules, self._patterns.find_matches(source), strict=True
+        ):
             matched, match, was_suppressed = self._fired_match(
-                source, sections, slots_by_id, rule
+                source, sections, slots_by_id, rule, candidates
             )
             if matched:
                 fired[rule["id"]] = match

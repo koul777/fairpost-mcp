@@ -110,27 +110,32 @@ const literal = probe.patternPlan("가 나");
 assert.deepEqual(plain({ required: literal.required, requiredAnyOf: literal.requiredAnyOf }), empty);
 
 // Count executions, not time: both rejected paths must avoid the costly scan.
+// The regex is only built when a text first admits the pattern. These texts have no
+// decimal digit but 0-9, so all of them use the one with "0-9" for "\\d".
+assert.equal(plan.plainRegex, null);
+assert.equal(probe.findMatches("통지 없이 불합격", [target]).length, 1);
+assert.equal(plan.regex, null);
+const regex = plan.plainRegex;
 let executions = 0;
-const originalExec = plan.regex.exec;
-plan.regex.exec = function (text) {
+const originalExec = regex.exec;
+regex.exec = function (text) {
   executions += 1;
   return originalExec.call(this, text);
 };
 try {
   for (const text of ["모집공고\n" + " ".repeat(99990), "모집공고\u200b\n" + " ".repeat(30000)]) {
-    plan.regex.lastIndex = 7;
+    regex.lastIndex = 7;
     assert.deepEqual(plain(probe.findMatches(text, [target])), []);
-    assert.equal(plan.regex.lastIndex, 0);
     assert.equal(executions, 0, "rejected exact/normalized view must not execute regex");
   }
   for (const text of ["통지 없이 불합격", "통\u200b지 없이 불합격", "통지 없이 불합격"]) {
-    plan.regex.lastIndex = 7;
+    regex.lastIndex = 7;
     assert.equal(probe.findMatches(text, [target]).length, 1);
-    assert.equal(plan.regex.lastIndex, 0);
+    assert.equal(regex.lastIndex, 0);
   }
   assert.ok(executions > 0);
 } finally {
-  plan.regex.exec = originalExec;
+  regex.exec = originalExec;
 }
 for (const [pattern, text, expected] of [
   ["re:가나", "가\u200b나", [{ start: 0, end: 3, text: "가\u200b나" }]],

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import replace
+import json
 
 import pytest
 
@@ -114,6 +115,23 @@ def test_resolve_event_closes_an_issue_and_reports_status() -> None:
         {"event_id": "evt-request", "action": "edit_requested", "resolved": True},
     )
     assert ReviewPacket.from_json(packet.to_json()) == packet
+
+
+@pytest.mark.parametrize(
+    "payload",
+    ["{", "[" * 20_000 + "]" * 20_000, "9" * 5_000, None],
+    ids=["cut", "nesting", "digits", "none"],
+)
+def test_broken_json_is_a_packet_error(payload) -> None:
+    if payload is not None:
+        try:
+            json.loads(payload)
+        except (ValueError, RecursionError):
+            pass
+        else:
+            pytest.skip("this Python reads JSON nested this deep")
+    with pytest.raises(ReviewPacketError, match="review packet JSON is invalid"):
+        ReviewPacket.from_json(payload)
 
 
 def test_resolve_event_rejects_dangling_or_non_issue_targets() -> None:

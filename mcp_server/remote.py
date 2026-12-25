@@ -492,7 +492,9 @@ async def _run_assisted_review(
         )
     try:
         payload = await request.json()
-    except (UnicodeDecodeError, json.JSONDecodeError):
+    except (ValueError, RecursionError):
+        # Bad UTF-8 and bad JSON are ValueErrors, and so is a number of more
+        # than 4,300 digits; nesting too deep for the parser is the other one.
         return _assisted_error(
             400, "Invalid JSON body", "요청 본문이 올바른 JSON이 아닙니다."
         )

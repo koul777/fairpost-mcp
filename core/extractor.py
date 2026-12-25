@@ -7,7 +7,9 @@ import re
 import unicodedata
 from typing import Any, Callable, TypeVar
 
-from .morph import MORPH_REWRITES, ZERO_WIDTH, find_first, find_matches, pattern_to_regex
+from .morph import (
+    MORPH_REWRITES, ZERO_WIDTH, _possible_patterns, find_first, find_matches,
+)
 from .schema import SlotStatus
 
 try:  # Parser of the standard re module, used to tell context-free patterns apart.
@@ -150,8 +152,29 @@ def _more_kept_letters_than(line: str, count: int) -> bool:
     return len(line) > count and _kept_letters_at_least(count + 1).match(line) is not None
 
 
+# A kept letter that no alias has: a line with one is no heading, except that any
+# line may end with "합류 여정" (only 합 itself normalizes to 합).
+def _letters_in_no_heading() -> str:
+    """A regex class of the kept letters that no alias has, as short ranges."""
+    used = frozenset("".join(_SECTION_BY_COMPACT_ALIAS))
+    ranges = []
+    for first, last in (("가", "힣"), ("A", "Z"), ("a", "z")):
+        start = ord(first)
+        for code in range(ord(first), ord(last) + 2):
+            if code > ord(last) or chr(code).lower() in used:
+                if code > start:
+                    ranges.append(f"{chr(start)}-{chr(code - 1)}")
+                start = code + 1
+    return f"[{''.join(ranges)}]"
+
+
+_NOT_IN_HEADINGS = re.compile(_letters_in_no_heading())
+
+
 @_memoized_string_function
 def _heading_name(line: str) -> str | None:
+    if _NOT_IN_HEADINGS.search(line) and "합" not in line:
+        return None
     if len(line) > 30 and _MORE_THAN_30_KEPT_LETTERS.match(line):
         return None
     cleaned = _HEADING_DECORATION.sub("", _normalized_heading(line).strip())
@@ -209,22 +232,37 @@ def _sentence_marks(text: str, left: int, right: int) -> list[int]:
     return marks
 
 
-def _evidence_line(text: str, start: int, end: int) -> str:
-    line_start = text.rfind("\n", 0, start) + 1
-    line_end = text.find("\n", end)
-    if line_end == -1:
-        line_end = len(text)
+# A sentence that goes on further than this from a candidate does not fit in the
+# evidence window, which is then cut out of it around the candidate, so the text
+# beyond cannot change the result. Without this bound every candidate of a
+# posting pasted as one long line would read that whole line again.
+_SENTENCE_REACH = _EVIDENCE_WINDOW_CODEPOINTS + 1
 
-    # The last mark of _sentence_marks(text, line_start, start) and the first of
-    # _sentence_marks(text, end, line_end), without building either list.
-    segment_start = line_start
-    for match in _SENTENCE_MARK.finditer(text, line_start, start + 1):
+
+def _sentence_bounds(text: str, start: int, end: int) -> tuple[int, int]:
+    """The sentence around text[start:end] within its line, at most _SENTENCE_REACH
+    characters to each side: just after the last mark of _sentence_marks before
+    start, and just after the first one at or after end."""
+    left = max(0, start - _SENTENCE_REACH)
+    newline = text.rfind("\n", left, start)
+    if newline != -1:
+        left = newline + 1
+    right = min(len(text), end + _SENTENCE_REACH)
+    newline = text.find("\n", end, right)
+    if newline != -1:
+        right = newline
+    for match in _SENTENCE_MARK.finditer(text, left, start + 1):
         if match.start() >= start:
             break
-        segment_start = match.start() + 1
-    after = _SENTENCE_MARK.search(text, end, line_end + 1)
-    segment_end = after.start() + 1 if after is not None and after.start() < line_end else line_end
+        left = match.start() + 1
+    after = _SENTENCE_MARK.search(text, end, right + 1)
+    if after is not None and after.start() < right:
+        right = after.start() + 1
+    return left, right
 
+
+def _evidence_line(text: str, start: int, end: int) -> str:
+    segment_start, segment_end = _sentence_bounds(text, start, end)
     segment = text[segment_start:segment_end]
     if len(segment) <= _EVIDENCE_WINDOW_CODEPOINTS:
         return segment.strip()
@@ -250,14 +288,14 @@ _DUTY_HEADINGS = ["담당업무","주요업무","업무내용","What You'll Do",
 # counts through _hiring_context only in a stage context. Named interview stages do.
 _HIRING_CONTEXT = ["지원자","응시자","서류전형","면접","역량검사","전형절차","채용과정","직무 인터뷰","실무 인터뷰","화상 인터뷰","문화적합성 인터뷰"]
 _DUTY_CONTEXT = ["re:(?:알고리즘|임직원|직원|제품|서비스|고객).{0,80}(?:연구|개발|설계|운영|개선|평가)"]
-_CONTACT_CONTEXT = ["문의","연락","인사팀","채용팀","인사부","담당 부서","전화","전자우편","re:[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}","re:0\\d{1,2}[- )]\\d{3,4}[- ]\\d{4}"]
+_CONTACT_CONTEXT = ["문의","연락","인사팀","채용팀","인사부","담당 부서","전화","전자우편","re:(?<![A-Z0-9._%+-])[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}","re:0\\d{1,2}[- )]\\d{3,4}[- ]\\d{4}"]
 _CONTACT_NON_CHANNEL = ["결과","통보","기재","등록","발송","지원서","모집"]
 # A phone number (an area/mobile number or a 15xx/16xx/18xx representative
 # number) or an e-mail address. A line holding one is evidence, not a label.
 # A representative number is not inquiry context by itself (_CONTACT_CONTEXT):
 # outside a 문의처 section it still needs 문의/연락/전화 ... on its line.
 # web/engine.js CONTACT_CHANNEL must stay identical.
-_CONTACT_CHANNEL = ["re:0\\d{1,2}[- )]\\d{3,4}[- ]\\d{4}", "re:(?<![\\d-])1[568]\\d{2}-\\d{4}(?![\\d-])", "re:[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}"]
+_CONTACT_CHANNEL = ["re:0\\d{1,2}[- )]\\d{3,4}[- ]\\d{4}", "re:(?<![\\d-])1[568]\\d{2}-\\d{4}(?![\\d-])", "re:(?<![A-Z0-9._%+-])[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}"]
 # A label body is "announced later" when it starts with 추후/차후/나중에/미정, or with 별도/상세/예정
 # as a bare marker or a statement that names a deferral (안내/공지/협의/예정/미정/문의/통보/참조/
 # 확인) and carries no date or amount. Real content that merely starts with an ambiguous word
@@ -266,7 +304,7 @@ _CONTACT_CHANNEL = ["re:0\\d{1,2}[- )]\\d{3,4}[- ]\\d{4}", "re:(?<![\\d-])1[568]
 _DEFERRED_BODY = ["re:^(?:(?:추후|차후|나중에|미정)[^\\n]*|(?![^\\n]*(?:(?:19|20)\\d{2}\\s*[./-]\\s*\\d{1,2}|\\d{1,2}\\s*[./]\\s*\\d{1,2}|\\d{1,4}\\s*(?:년|월|일|시|주)|\\d[\\d,.]{0,15}\\s*(?:[천백만억]\\s*)*원))(?:(?:별도|상세|예정)[^\\n]*(?:안내|공지|협의|예정|미정|문의|통보|참조|확인)[^\\n]*|예정[^\\n]{0,12}|별도|상세))$"]
 # The first pattern also reads the official spaced form "2026. 8. 1." (as
 # _DEFERRED_BODY does). web/engine.js DATE_CONTENT must stay identical.
-_DATE_CONTENT = ["re:\\d{1,4}[./-]\\d{1,2}|(?:19|20)\\d{2}\\s*[./-]\\s*\\d{1,2}","re:\\d+\\s*(?:년|월|일|시|주)","상시","수시", "채용시까지", "채용 시까지"]
+_DATE_CONTENT = ["re:\\d{1,4}[./-]\\d{1,2}|(?:19|20)\\d{2}\\s*[./-]\\s*\\d{1,2}","re:(?<!\\d)\\d+\\s*(?:년|월|일|시|주)","상시","수시", "채용시까지", "채용 시까지"]
 _STAGE_EVENTS = ["서류전형","면접전형","필기전형","서류접수","직무 인터뷰","실무 인터뷰","화상 인터뷰","문화적합성 인터뷰","코딩테스트","코딩 테스트","AI 역량검사","AI 면접","서류 전형","면접 전형","필기 전형", "AI 사전면접", "AI 자기소개서 평가", "서류 검토", "AI 영상면접", "서류 심사", "면접 심사", "면접 시험"]
 # Words that also name ordinary work ("고객 인터뷰", "민원 서류접수", "계약 서류 검토",
 # "민원 서류심사"). 면접심사 and 면접시험 name an applicant stage on their own.
@@ -317,7 +355,9 @@ _DATE_CONTENT_NUMERIC = _DATE_CONTENT[:2]
 
 
 def _strip_tags(value: str) -> str:
-    return _HTML_TAG.sub("", value)
+    # No tag ends after the last ">"; a run of "<" there would be read again from each one.
+    last = value.rfind(">") + 1
+    return _HTML_TAG.sub("", value[:last]) + value[last:] if last else value
 
 
 @_memoized_string_function
@@ -416,17 +456,35 @@ def _stage_context(section: Section | None, sentence: str) -> bool:
     return bool(find_first(_strip_tags(sentence), _STAGE_CONTEXT_PATTERNS))
 
 
-def _bare_stage_match(text: str, start: int, end: int) -> bool:
-    """text[start:end] is a bare stage term that is not part of a named stage."""
+@lru_cache(maxsize=8)
+def _named_stage_spans(line: str) -> tuple[list[int], list[int]]:
+    """Starts of the named stages of a line, in order, and for each of them the
+    furthest end among the stages up to it. Bare terms on one line ask for the
+    same line one after another, so a few entries are enough."""
+    starts: list[int] = []
+    ends: list[int] = []
+    for match in find_matches(line, _NAMED_STAGE_EVENTS):
+        starts.append(match.start())
+        ends.append(max(match.end(), ends[-1]) if ends else match.end())
+    return starts, ends
+
+
+def _bare_stage_match(text: str, start: int, end: int, line: str | None = None, left: int = 0) -> bool:
+    """text[start:end] is a bare stage term that is not part of a named stage.
+
+    A caller that already holds the line of the term passes it with its offset."""
     candidate = text[start:end]
     interview = find_first(candidate, _BARE_INTERVIEW_STAGE)
     if interview is not None and interview.start() == 0 and interview.end() == len(candidate):
         return True  # "최종 면접", "1차 면접"
     if _compact(candidate) not in _BARE_STAGE_COMPACTS:
         return False
-    left, right = _line_bounds(text, start, end)
-    return not any(left + m.start() <= start and end <= left + m.end()
-                   for m in find_matches(text[left:right], _NAMED_STAGE_EVENTS))
+    if line is None:
+        left, right = _line_bounds(text, start, end)
+        line = text[left:right]
+    starts, ends = _named_stage_spans(line)
+    index = bisect_right(starts, start - left)
+    return not (index and end - left <= ends[index - 1])
 
 
 def _bare_stage_sentence(text: str, start: int, end: int) -> str:
@@ -435,8 +493,11 @@ def _bare_stage_sentence(text: str, start: int, end: int) -> str:
     "최종 면접" must not be its own stage context, while the order marker of
     "1차 면접" still is (as "1차" is for "1차 인터뷰"). Offsets are kept.
     """
-    masked = text[:start] + text[start:end].replace("면접", "  ") + text[end:]
-    return _evidence_line(masked, start, end)
+    # The part of the text _evidence_line reads, and the two characters a
+    # sentence mark can look at beyond it.
+    low = max(0, start - _SENTENCE_REACH - 2)
+    masked = text[low:start] + text[start:end].replace("면접", "  ") + text[end:end + _SENTENCE_REACH + 2]
+    return _evidence_line(masked, start - low, end - low)
 
 
 def _hiring_context(line: str, section: Section | None) -> bool:
@@ -498,7 +559,7 @@ def _label_body_unit(
         end = section.text.find("\n", cursor)
         end = len(section.text) if end == -1 else end
         body = section.text[cursor:end]
-        plain = _HTML_TAG.sub("", body).strip()
+        plain = _strip_tags(body).strip()
         if plain:
             if _heading_name(plain) or find_first(plain, _DEFERRED_BODY):
                 break
@@ -577,20 +638,20 @@ def _context_free_items(items: Any) -> bool:
 def _context_free(pattern: str) -> bool:
     if _re_parser is None:
         return False
-    regex = pattern_to_regex(pattern)
-    if regex.fullmatch("") is not None:
-        return False
+    if not pattern.startswith("re:"):
+        return bool(pattern.strip())  # Escaped words with optional whitespace between them.
     try:
-        return _context_free_items(_re_parser.parse(regex.pattern, regex.flags))
+        parsed = _re_parser.parse(pattern[3:], re.IGNORECASE)
+        return parsed.getwidth()[0] > 0 and _context_free_items(parsed)
     except Exception:  # an unknown parse tree only loses the shortcut
         return False
 
 
 @lru_cache(maxsize=256)
-def _context_free_split(patterns: tuple[str, ...]) -> tuple[list[str], list[str]]:
+def _context_free_split(patterns: tuple[str, ...]) -> tuple[tuple[str, ...], tuple[str, ...]]:
     """(context-free patterns, the others), each in their original order."""
-    return ([pattern for pattern in patterns if _context_free(pattern)],
-            [pattern for pattern in patterns if not _context_free(pattern)])
+    return (tuple(pattern for pattern in patterns if _context_free(pattern)),
+            tuple(pattern for pattern in patterns if not _context_free(pattern)))
 
 
 def _whitespace_aligned(text: str, sections: list[Section]) -> bool:
@@ -610,8 +671,10 @@ def _section_accept_matches(
 ) -> list[list[Any]]:
     """find_matches(section.text, patterns) for each section, in section order."""
     context_free, others = _context_free_split(tuple(patterns))
-    if not aligned or not context_free:
+    if not aligned or not context_free or len(sections) == 1:
         return [find_matches(section.text, patterns) for section in sections]
+    # What the whole text rules out is ruled out in every section of it.
+    possible = _possible_patterns(text, others)
     scan = [False] * len(sections)
     found = find_matches(text, context_free)
     if found:
@@ -621,7 +684,7 @@ def _section_accept_matches(
             for index in range(bisect_left(ends, match.start()), bisect_right(starts, match.end())):
                 scan[index] = True
     return [find_matches(section.text, patterns) if scan[index]
-            else find_matches(section.text, others) if others else []
+            else find_matches(section.text, possible) if possible else []
             for index, section in enumerate(sections)]
 
 
@@ -637,23 +700,29 @@ def _candidate_units(
     allowed: dict[tuple[str, bool], bool] = {}
     if matches is None:
         matches = find_matches(section.text, definition.get("accept_patterns", []))
+    # Matches on one line share the answers about that line: a table pasted
+    # without line breaks is one long line with many matches.
+    bounds: tuple[int, int] | None = None
+    line = ""
+    line_is_heading = names_evidence = False
     for match in matches:
-        left, right = _line_bounds(section.text, match.start(), match.end())
-        line = section.text[left:right]
+        if bounds is None or not (bounds[0] <= match.start() and match.end() <= bounds[1]):
+            bounds = left, right = _line_bounds(section.text, match.start(), match.end())
+            line = section.text[left:right]
+            line_is_heading = _heading_name(line) is not None
+            if slot_id in {"selection_stages", "ai_disclosure"}:
+                # A named stage, or a list item ("- 인터뷰"), is evidence, not a label.
+                names_evidence = bool(
+                    find_first(line, _STAGE_EVENTS)
+                    or (not line_is_heading and _line_marker(line)[0] in {"item", "mark", "note"})
+                )
+            elif slot_id == "contact_point":
+                names_evidence = find_first(line, _CONTACT_CHANNEL) is not None
         if (slot_id == "selection_stages"
-                and _bare_stage_match(section.text, match.start(), match.end())
+                and _bare_stage_match(section.text, match.start(), match.end(), line, left)
                 and not _stage_context(section, _bare_stage_sentence(section.text, match.start(), match.end()))):
             continue  # "고객 인터뷰", "민원 서류접수", "임원 면접 일정 조율": work, not an applicant stage.
-        line_is_heading = _heading_name(line) is not None
-        heading = line_is_heading or _same_compact(line, match.group(0))
-        if slot_id in {"selection_stages", "ai_disclosure"} and (
-            find_first(line, _STAGE_EVENTS)
-            or (not line_is_heading and _line_marker(line)[0] in {"item", "mark", "note"})
-        ):
-            heading = False  # A named stage, or a list item ("- 인터뷰"), is evidence.
-        if slot_id == "contact_point" and find_first(line, _CONTACT_CHANNEL):
-            heading = False
-        if heading:
+        if not names_evidence and (line_is_heading or _same_compact(line, match.group(0))):
             if slot_id in {"selection_stages", "ai_disclosure", "qualification_rationale"}:
                 continue
             # A label can anchor a body, but a deferred/empty heading cannot.
@@ -784,13 +853,7 @@ def _protective_comma_joins(left: str, right: str, item: str | None) -> bool:
 
 def _protective_sentence(source: str, start: int, end: int) -> tuple[int, int]:
     """Source span of the sentence around source[start:end], inside its evidence window."""
-    line_start = source.rfind("\n", 0, start) + 1
-    line_end = source.find("\n", end)
-    line_end = len(source) if line_end == -1 else line_end
-    before = _sentence_marks(source, line_start, start)
-    after = _sentence_marks(source, end, line_end)
-    left = before[-1] + 1 if before else line_start
-    right = after[0] + 1 if after else line_end
+    left, right = _sentence_bounds(source, start, end)
     if right - left > _EVIDENCE_WINDOW_CODEPOINTS:
         # Never look further than the evidence window the reviewer is shown.
         window_start = max(0, start - left - 96)
@@ -833,8 +896,16 @@ def _protective_clause(source: str, start: int, end: int) -> tuple[int, int]:
     return left + lo, left + hi
 
 
+# One of these has to stand in the clause. They are all regexes, so what a sentence
+# rules out is ruled out in every part of it.
+_PROTECTIVE_WORDINGS = [*_PROTECTIVE, *_PROTECTIVE_INDIFFERENT]
+
+
 def _protective_clause_governs(source: str, start: int, end: int) -> bool:
     """Whether a protective expression governs the sensitive candidate source[start:end]."""
+    left, right = _protective_sentence(source, start, end)
+    if not _possible_patterns(source[left:right], _PROTECTIVE_WORDINGS):
+        return False  # Most sentences lack the words that every one of them contains.
     clause_start, clause_end = _protective_clause(source, start, end)
     indifferent = find_first(source[end:clause_end], _PROTECTIVE_INDIFFERENT)
     if indifferent is not None:
@@ -900,7 +971,7 @@ def source_candidate_allowed(source: str, start: int, end: int, sections: list[S
         row_end = source.find("</tr>", end)
         table_preference = False
         if row_start >= 0 and row_end >= 0 and source.find("</tr>", row_start, start) == -1 and row_end - row_start < 1800:
-            row = _HTML_TAG.sub("", source[row_start:row_end])
+            row = _strip_tags(source[row_start:row_end])
             table_preference = bool(find_first(row, ["가산점", "가점", r"re:만점의\s*\d+%", r"re:점수\s*만점의\s*\d+%"])) and not find_first(row, ["지원 불가", "채용 제외", "신원조회"])
         proof_only = find_first(line, ["등록확인서", "증명서"]) and not find_first(line, ["지원 불가", "채용 제외", "신원조회"])
         if (table_preference or proof_only or (section is not None and section.name == "우대사항")) and not find_first(line, ["제외", "불가", "제한", "신원조회"]):
@@ -913,7 +984,7 @@ def source_candidate_allowed(source: str, start: int, end: int, sections: list[S
 
 def _candidate_rank(slot_id: str, context: str) -> tuple[int, int]:
     # Prefer concrete applicant evidence; markup arrows are not stage separators.
-    plain = _HTML_TAG.sub("", context)
+    plain = _strip_tags(context)
     if slot_id == "schedule":
         numeric = bool(find_first(context, _DATE_CONTENT_NUMERIC))
         period = bool(find_first(context, ["접수 기간", "공고 기간", "모집 기간"]))
@@ -942,11 +1013,14 @@ def extract_slots(
         candidates = [(sections[index], unit) for index in search_order
                       if section_matches[index] or _heading_labels_body(slot_id, sections[index])
                       for unit in _candidate_units(sections[index], definition, slot_id, section_matches[index])]
-        contexts = [unit[2] for _, unit in candidates]
+        # Every match on one line brings the same line, so each distinct line is
+        # judged once. A table pasted without line breaks is one long line.
+        contexts = list(dict.fromkeys(unit[2] for _, unit in candidates))
         components_found = sorted(c["id"] for c in definition.get("components", [])
                                   if _component_present(slot_id, c, contexts))
         if candidates:
-            section, (start, end, _) = max(candidates, key=lambda c: _candidate_rank(slot_id, c[1][2]))
+            ranks = {context: _candidate_rank(slot_id, context) for context in contexts}
+            section, (start, end, _) = max(candidates, key=lambda c: ranks[c[1][2]])
             evidence = _evidence_line(text, section.start + start, section.start + end)
             section_name = section.name
         else:

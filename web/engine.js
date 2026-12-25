@@ -266,9 +266,15 @@
   // Two-generation caches for the per-string views. A hit in the current
   // generation costs one lookup (an LRU deletes and re-inserts on every
   // hit), a hit in the previous one carries the entry over, and at most
-  // two generations of `limit` entries are kept.
+  // two generations of `limit` entries are kept. A view holds two offsets per
+  // character, so a generation also ends at LONG_VIEW_CHARS_LIMIT characters
+  // in strings longer than a line: enough for a posting of 100,000 characters
+  // with its sections, however many postings a tab checks.
+  const SHORT_VIEW_CHARS = 512;
+  const LONG_VIEW_CHARS_LIMIT = 250000;
+
   function viewCache(limit) {
-    return { current: new Map(), previous: new Map(), limit };
+    return { current: new Map(), previous: new Map(), limit, longChars: 0 };
   }
 
   function cacheGet(cache, key) {
@@ -281,10 +287,16 @@
   }
 
   function cacheSet(cache, key, value) {
-    if (cache.current.size >= cache.limit) {
+    const longChars = key.length > SHORT_VIEW_CHARS ? key.length : 0;
+    if (
+      cache.current.size >= cache.limit ||
+      (longChars && cache.longChars && cache.longChars + longChars > LONG_VIEW_CHARS_LIMIT)
+    ) {
       cache.previous = cache.current;
       cache.current = new Map();
+      cache.longChars = 0;
     }
+    cache.longChars += longChars;
     cache.current.set(key, value);
   }
 
@@ -343,8 +355,13 @@
   // dictionary uses: "\s"/"\S" use Python whitespace, "\d"/"\D" are Unicode
   // decimal digits, "." stops only at "\n" (not "\r", U+2028 or U+2029), and
   // "$" also matches before a final "\n".
-  function pythonRegexSource(source) {
-    if (PYTHON_REGEX_CACHE.has(source)) return PYTHON_REGEX_CACHE.get(source);
+  //
+  // Browsers take milliseconds to prepare a regex with "\p{Nd}" in it, and most
+  // postings hold no decimal digit but 0-9. For those (see plainDigits) the same
+  // regex with "0-9" in its place has the same matches.
+  function pythonRegexSource(source, digitsArePlain = false) {
+    const cacheKey = (digitsArePlain ? "0" : "d") + source;
+    if (PYTHON_REGEX_CACHE.has(cacheKey)) return PYTHON_REGEX_CACHE.get(cacheKey);
     let out = "";
     let inClass = false;
     for (let index = 0; index < source.length; index += 1) {
@@ -357,9 +374,9 @@
         } else if (escaped === "S") {
           out += inClass ? PY_NON_SPACE_CLASS : `[^${PY_SPACE_CLASS}]`;
         } else if (escaped === "d") {
-          out += "\\p{Nd}";
+          out += !digitsArePlain ? "\\p{Nd}" : inClass ? "0-9" : "[0-9]";
         } else if (escaped === "D") {
-          out += "\\P{Nd}";
+          out += !digitsArePlain ? "\\P{Nd}" : inClass ? "\\0-\\x2f\\x3a-\\u{10ffff}" : "[^0-9]";
         } else {
           out += character + escaped;
         }
@@ -391,12 +408,12 @@
     if (PYTHON_REGEX_CACHE.size >= 1024) {
       PYTHON_REGEX_CACHE.delete(PYTHON_REGEX_CACHE.keys().next().value);
     }
-    PYTHON_REGEX_CACHE.set(source, out);
+    PYTHON_REGEX_CACHE.set(cacheKey, out);
     return out;
   }
 
-  function pythonRegex(source, flags) {
-    return new RegExp(pythonRegexSource(source), flags);
+  function pythonRegex(source, flags, digitsArePlain) {
+    return new RegExp(pythonRegexSource(source, digitsArePlain), flags);
   }
 
   function normalize(text) {
@@ -407,9 +424,9 @@
     return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   }
 
-  function patternToRegex(pattern) {
+  function patternToRegex(pattern, digitsArePlain) {
     if (pattern.startsWith("re:")) {
-      return pythonRegex(pattern.slice(3), "giu");
+      return pythonRegex(pattern.slice(3), "giu", digitsArePlain);
     }
     const expression = pattern
       .normalize("NFC")
@@ -650,7 +667,16 @@
   // a clear bit proves that a literal with that pair does not occur, and a
   // set bit is still confirmed with includes(), so answers never change.
   function scanTarget(value) {
-    return { value, checks: 0, bits: null, mask: 0 };
+    return { value, checks: 0, bits: null, mask: 0, digitsArePlain: null };
+  }
+
+  // The blocks that hold every decimal digit other than 0-9 (and more), and the
+  // surrogates of those outside the BMP.
+  const OTHER_DIGIT_BLOCKS = /[\u0660-\u1c59\ua620-\uabf9\uff10-\uff19\ud801-\ud83f]/;
+
+  function plainDigits(target) {
+    if (target.digitsArePlain === null) target.digitsArePlain = !OTHER_DIGIT_BLOCKS.test(target.value);
+    return target.digitsArePlain;
   }
 
   function buildPairFilter(target) {
@@ -885,10 +911,7 @@
     let plan = PATTERN_PLAN_CACHE.get(pattern);
     if (plan === undefined) {
       const isRegex = pattern.startsWith("re:");
-      const regex = patternToRegex(pattern);
       const normalizedPattern = isRegex ? pattern : matchPlain(pattern);
-      const normalizedRegex =
-        normalizedPattern === pattern ? regex : patternToRegex(normalizedPattern);
       const conditions = isRegex ? regexRequiredConditions(pattern.slice(3)) : { required: [], requiredAnyOf: [] };
       // The literals each regex needs, for the text and for the searched
       // view; a literal's match-view regex has its own (_match_view_plan).
@@ -896,11 +919,28 @@
       const viewRequired = isRegex ? conditions.required : requiredLiterals(normalizedPattern);
       const literal = singleChunk(pattern);
       const viewLiteral = literal === null ? null : singleChunk(normalizedPattern);
-      plan = { pattern, isRegex, regex, normalizedRegex, ...conditions, textRequired, viewRequired, literal, viewLiteral };
+      plan = { pattern, isRegex, normalizedPattern, regex: null, plainRegex: null, normalizedRegex: null, ...conditions, textRequired, viewRequired, literal, viewLiteral };
       if (PATTERN_PLAN_CACHE.size >= 4096) PATTERN_PLAN_CACHE.clear();
       PATTERN_PLAN_CACHE.set(pattern, plan);
     }
     return plan;
+  }
+
+  // The regexes of a plan are built when a text first admits the pattern:
+  // preparing every rule took most of the first check after opening the page.
+  function textRegex(plan, target) {
+    if (plan.isRegex && plainDigits(target)) {
+      if (plan.plainRegex === null) plan.plainRegex = patternToRegex(plan.pattern, true);
+      return plan.plainRegex;
+    }
+    if (plan.regex === null) plan.regex = patternToRegex(plan.pattern);
+    return plan.regex;
+  }
+
+  function viewRegex(plan, target) {
+    if (plan.normalizedPattern === plan.pattern) return textRegex(plan, target);
+    if (plan.normalizedRegex === null) plan.normalizedRegex = patternToRegex(plan.normalizedPattern);
+    return plan.normalizedRegex;
   }
 
   // Where a global "u" regex goes on after an empty match at `index`: the next
@@ -919,8 +959,6 @@
   function scanPattern(text, views, plan) {
     let found = NO_SCAN;
     let match;
-    // Every use of a shared global regex starts from 0, even when rejected.
-    if (plan.isRegex) plan.regex.lastIndex = 0;
     // A pattern is only scanned when the text holds its required literals.
     // Matches of one global scan never repeat a span.
     if (!(plan.isRegex && views.normalizedDiffers) && admits(views.source, plan.textRequired, plan.requiredAnyOf)) {
@@ -931,7 +969,7 @@
           found.push({ start: at, end: at + literal.length, text: literal });
         }
       } else {
-        const regex = plan.regex;
+        const regex = textRegex(plan, views.source);
         regex.lastIndex = 0;
         while ((match = regex.exec(text)) !== null) {
           const start = match.index;
@@ -954,7 +992,7 @@
     // Keep regex exclusions on the same NFKC/zero-width-normalized view as
     // literal candidates so protective wording cannot become a false
     // positive merely because it contains compatibility or invisible text.
-    // (plan.normalizedRegex is built from matchPlain(pattern) for literals.)
+    // (viewRegex is built from matchPlain(pattern) for literals.)
     if (!admits(searchTarget, plan.viewRequired, plan.requiredAnyOf)) return found;
     // A view match is kept unless the source scan listed its span.
     const spanBase = text.length + 1;
@@ -977,7 +1015,7 @@
       }
       return found;
     }
-    const normalizedRegex = plan.normalizedRegex;
+    const normalizedRegex = viewRegex(plan, searchTarget);
     normalizedRegex.lastIndex = 0;
     while ((match = normalizedRegex.exec(view)) !== null) {
       if (match[0].length === 0) {
@@ -1297,7 +1335,7 @@
     if (
       !(plan.isRegex && views.normalizedDiffers) &&
       windowAdmits(text, left, right, plan.textRequired, plan.requiredAnyOf) &&
-      windowHit(plan.regex, text, left, right, null, overlap)
+      windowHit(textRegex(plan, views.source), text, left, right, null, overlap)
     ) {
       return true;
     }
@@ -1314,7 +1352,7 @@
     return (
       viewRight >= viewLeft &&
       windowAdmits(view.normalized, viewLeft, viewRight, plan.viewRequired, plan.requiredAnyOf) &&
-      windowHit(plan.normalizedRegex, view.normalized, viewLeft, viewRight, view, overlap)
+      windowHit(viewRegex(plan, plan.isRegex ? views.normalizedTarget : views.matchedTarget), view.normalized, viewLeft, viewRight, view, overlap)
     );
   }
 
@@ -1602,13 +1640,13 @@
   // Same as _HIRING_CONTEXT: a bare "인터뷰" counts only through hiringContext.
   const HIRING_CONTEXT = ["지원자","응시자","서류전형","면접","역량검사","전형절차","채용과정","직무 인터뷰","실무 인터뷰","화상 인터뷰","문화적합성 인터뷰"];
   const DUTY_CONTEXT = ["re:(?:알고리즘|임직원|직원|제품|서비스|고객).{0,80}(?:연구|개발|설계|운영|개선|평가)"];
-  const CONTACT_CONTEXT = ["문의","연락","인사팀","채용팀","인사부","담당 부서","전화","전자우편","re:[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}","re:0\\d{1,2}[- )]\\d{3,4}[- ]\\d{4}"];
+  const CONTACT_CONTEXT = ["문의","연락","인사팀","채용팀","인사부","담당 부서","전화","전자우편","re:(?<![A-Z0-9._%+-])[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}","re:0\\d{1,2}[- )]\\d{3,4}[- ]\\d{4}"];
   const CONTACT_NON_CHANNEL = ["결과","통보","기재","등록","발송","지원서","모집"];
   // Keep identical to _CONTACT_CHANNEL: a phone (incl. 15xx/16xx/18xx) or an e-mail.
-  const CONTACT_CHANNEL = ["re:0\\d{1,2}[- )]\\d{3,4}[- ]\\d{4}", "re:(?<![\\d-])1[568]\\d{2}-\\d{4}(?![\\d-])", "re:[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}"];
+  const CONTACT_CHANNEL = ["re:0\\d{1,2}[- )]\\d{3,4}[- ]\\d{4}", "re:(?<![\\d-])1[568]\\d{2}-\\d{4}(?![\\d-])", "re:(?<![A-Z0-9._%+-])[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}"];
   // Keep identical to _DEFERRED_BODY in core/extractor.py (see the comment there).
   const DEFERRED_BODY = ["re:^(?:(?:추후|차후|나중에|미정)[^\\n]*|(?![^\\n]*(?:(?:19|20)\\d{2}\\s*[./-]\\s*\\d{1,2}|\\d{1,2}\\s*[./]\\s*\\d{1,2}|\\d{1,4}\\s*(?:년|월|일|시|주)|\\d[\\d,.]{0,15}\\s*(?:[천백만억]\\s*)*원))(?:(?:별도|상세|예정)[^\\n]*(?:안내|공지|협의|예정|미정|문의|통보|참조|확인)[^\\n]*|예정[^\\n]{0,12}|별도|상세))$"];
-  const DATE_CONTENT = ["re:\\d{1,4}[./-]\\d{1,2}|(?:19|20)\\d{2}\\s*[./-]\\s*\\d{1,2}","re:\\d+\\s*(?:년|월|일|시|주)","상시","수시", "채용시까지", "채용 시까지"];
+  const DATE_CONTENT = ["re:\\d{1,4}[./-]\\d{1,2}|(?:19|20)\\d{2}\\s*[./-]\\s*\\d{1,2}","re:(?<!\\d)\\d+\\s*(?:년|월|일|시|주)","상시","수시", "채용시까지", "채용 시까지"];
   const DATE_NUMERIC_TERMS = DATE_CONTENT.slice(0, 2);
   const STAGE_EVENTS = ["서류전형","면접전형","필기전형","서류접수","직무 인터뷰","실무 인터뷰","화상 인터뷰","문화적합성 인터뷰","코딩테스트","코딩 테스트","AI 역량검사","AI 면접","서류 전형","면접 전형","필기 전형", "AI 사전면접", "AI 자기소개서 평가", "서류 검토", "AI 영상면접", "서류 심사", "면접 심사", "면접 시험"];
   // Keep identical to _BARE_STAGE_TERMS, _STAGE_SECTIONS, _STAGE_MARKERS,
@@ -1652,7 +1690,9 @@
   }
 
   function stripTags(value) {
-    return value.replace(/<[^>]+>/gu, "");
+    // No tag ends after the last ">"; a run of "<" there would be read again from each one.
+    const last = value.lastIndexOf(">") + 1;
+    return last ? value.slice(0, last).replace(/<[^>]+>/gu, "") + value.slice(last) : value;
   }
 
   // Zero-width characters are single BMP units that are never surrogates, so
@@ -1826,7 +1866,7 @@
       end = section.text.indexOf("\n", cursor);
       if (end === -1) end = section.text.length;
       const body = section.text.slice(cursor, end);
-      const plain = trimPythonWhitespace(body.replace(/<[^>]+>/gu, ""));
+      const plain = trimPythonWhitespace(stripTags(body));
       if (plain) {
         if (headingName(plain) || findFirst(plain, DEFERRED_BODY)) break;
         if (!bodyParts.length) bodyStart = cursor;
@@ -2076,7 +2116,7 @@
       const rowEnd = source.indexOf("</tr>", match.end);
       let tablePreference = false;
       if (rowStart >= 0 && rowEnd >= 0 && !source.slice(rowStart, match.start).includes("</tr>") && codePointLength(source.slice(rowStart, rowEnd)) < 1800) {
-        const row = source.slice(rowStart, rowEnd).replace(/<[^>]+>/gu, "");
+        const row = stripTags(source.slice(rowStart, rowEnd));
         tablePreference = Boolean(findFirst(row, BONUS_ROW_TERMS)) && !findFirst(row, NO_ENTRY_TERMS);
       }
       const proofOnly = findFirst(line, ["등록확인서", "증명서"]) && !findFirst(line, NO_ENTRY_TERMS);
@@ -2087,7 +2127,7 @@
   }
 
   function candidateRank(slotId, context) {
-    const plain = context.replace(/<[^>]+>/gu, "");
+    const plain = stripTags(context);
     if (slotId === "schedule") {
       const numeric = Boolean(findFirst(context, DATE_NUMERIC_TERMS));
       const period = Boolean(findFirst(context, APPLICATION_PERIOD_TERMS));
