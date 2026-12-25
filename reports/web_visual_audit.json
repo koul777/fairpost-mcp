@@ -1,7 +1,7 @@
 {
   "schema_version": "fairpost-web-visual-audit-v1",
   "audit_date": "2026-10-23",
-  "evidence_status": "current",
+  "evidence_status": "historical",
   "evidence_scope": "local-integrated-web-bundle",
   "integration_commit": "85c9a6dfc301e04e759a4b7cd144e8488a1c9af0",
   "integration_branch": "agent/2026-10-24-document-input",
@@ -14,7 +14,10 @@
   "browser": {
     "name": "Chromium headless shell",
     "version": "153.0.8010.12",
-    "other_browsers": {"firefox": "155.0", "webkit": "26.6"},
+    "other_browsers": {
+      "firefox": "155.0",
+      "webkit": "26.6"
+    },
     "skipped_scenarios": [],
     "old_files_served": null,
     "mode": "Playwright 1.63.0, headless only, isolated contexts, CSP enforced, loopback-only network (external requests blocked and counted); light/dark by prefers-color-scheme; reduced motion on six of the original eight scenarios, no-preference on two; mobile uses touch emulation with tap. The eleven widened scenarios (zoom, 320 px, forced colors, print, Firefox, WebKit) are listed in widened_scenarios; Firefox and WebKit run headless."
@@ -27,8 +30,16 @@
     "checks_total": 1955,
     "failed_checks": 0,
     "scenario_sets": {
-      "original_scenarios": {"count": 8, "checks_passed": 1417, "checks_total": 1417},
-      "widened_scenarios": {"count": 11, "checks_passed": 538, "checks_total": 538}
+      "original_scenarios": {
+        "count": 8,
+        "checks_passed": 1417,
+        "checks_total": 1417
+      },
+      "widened_scenarios": {
+        "count": 11,
+        "checks_passed": 538,
+        "checks_total": 538
+      }
     },
     "production_verified": false,
     "axe_executed": true,
@@ -42,7 +53,10 @@
   "scenarios": [
     {
       "name": "desktop-light",
-      "viewport": {"width": 1366, "height": 900},
+      "viewport": {
+        "width": 1366,
+        "height": 900
+      },
       "color_scheme": "light",
       "reduced_motion": "reduce",
       "touch_emulation": "mouse",
@@ -51,24 +65,54 @@
       "checks_total": 190,
       "horizontal_overflow": false,
       "duplicate_dom_ids": [],
-      "counts": {"findings": 3, "missing": 7, "questions": 11},
+      "counts": {
+        "findings": 3,
+        "missing": 7,
+        "questions": 11
+      },
       "failed_checks": [],
-      "keyboard_tab_stops": {"initial": 10, "result": 50},
+      "keyboard_tab_stops": {
+        "initial": 10,
+        "result": 50
+      },
       "keyboard_problems": 0,
       "requests": 22,
       "external_requests": 0,
       "non_get_requests": 0,
       "console_errors": 0,
       "page_errors": 0,
-      "screenshots": {"total": 79, "scroll_segments": 55, "read_by_visual_worker": 2},
+      "screenshots": {
+        "total": 79,
+        "scroll_segments": 55,
+        "read_by_visual_worker": 2
+      },
       "long_page_captures": [
-        {"state": "easy-all-open-full", "page_height": 24934, "segments": 30, "overlap_px": 71, "blank_segments": 0, "boundaries_checked": 29, "boundary_mismatches": 0},
-        {"state": "expert-all-open-full", "page_height": 20421, "segments": 25, "overlap_px": 71, "blank_segments": 0, "boundaries_checked": 24, "boundary_mismatches": 0}
+        {
+          "state": "easy-all-open-full",
+          "page_height": 24934,
+          "segments": 30,
+          "overlap_px": 71,
+          "blank_segments": 0,
+          "boundaries_checked": 29,
+          "boundary_mismatches": 0
+        },
+        {
+          "state": "expert-all-open-full",
+          "page_height": 20421,
+          "segments": 25,
+          "overlap_px": 71,
+          "blank_segments": 0,
+          "boundaries_checked": 24,
+          "boundary_mismatches": 0
+        }
       ]
     },
     {
       "name": "desktop-dark",
-      "viewport": {"width": 1366, "height": 900},
+      "viewport": {
+        "width": 1366,
+        "height": 900
+      },
       "color_scheme": "dark",
       "reduced_motion": "reduce",
       "touch_emulation": "mouse",
@@ -77,24 +121,54 @@
       "checks_total": 190,
       "horizontal_overflow": false,
       "duplicate_dom_ids": [],
-      "counts": {"findings": 3, "missing": 7, "questions": 11},
+      "counts": {
+        "findings": 3,
+        "missing": 7,
+        "questions": 11
+      },
       "failed_checks": [],
-      "keyboard_tab_stops": {"initial": 10, "result": 50},
+      "keyboard_tab_stops": {
+        "initial": 10,
+        "result": 50
+      },
       "keyboard_problems": 0,
       "requests": 22,
       "external_requests": 0,
       "non_get_requests": 0,
       "console_errors": 0,
       "page_errors": 0,
-      "screenshots": {"total": 79, "scroll_segments": 55, "read_by_visual_worker": 1},
+      "screenshots": {
+        "total": 79,
+        "scroll_segments": 55,
+        "read_by_visual_worker": 1
+      },
       "long_page_captures": [
-        {"state": "easy-all-open-full", "page_height": 24934, "segments": 30, "overlap_px": 71, "blank_segments": 0, "boundaries_checked": 29, "boundary_mismatches": 0},
-        {"state": "expert-all-open-full", "page_height": 20421, "segments": 25, "overlap_px": 71, "blank_segments": 0, "boundaries_checked": 24, "boundary_mismatches": 0}
+        {
+          "state": "easy-all-open-full",
+          "page_height": 24934,
+          "segments": 30,
+          "overlap_px": 71,
+          "blank_segments": 0,
+          "boundaries_checked": 29,
+          "boundary_mismatches": 0
+        },
+        {
+          "state": "expert-all-open-full",
+          "page_height": 20421,
+          "segments": 25,
+          "overlap_px": 71,
+          "blank_segments": 0,
+          "boundaries_checked": 24,
+          "boundary_mismatches": 0
+        }
       ]
     },
     {
       "name": "tablet-light",
-      "viewport": {"width": 820, "height": 1180},
+      "viewport": {
+        "width": 820,
+        "height": 1180
+      },
       "color_scheme": "light",
       "reduced_motion": "reduce",
       "touch_emulation": "touch capable, mouse clicks",
@@ -103,24 +177,54 @@
       "checks_total": 190,
       "horizontal_overflow": false,
       "duplicate_dom_ids": [],
-      "counts": {"findings": 3, "missing": 7, "questions": 11},
+      "counts": {
+        "findings": 3,
+        "missing": 7,
+        "questions": 11
+      },
       "failed_checks": [],
-      "keyboard_tab_stops": {"initial": 10, "result": 50},
+      "keyboard_tab_stops": {
+        "initial": 10,
+        "result": 50
+      },
       "keyboard_problems": 0,
       "requests": 22,
       "external_requests": 0,
       "non_get_requests": 0,
       "console_errors": 0,
       "page_errors": 0,
-      "screenshots": {"total": 66, "scroll_segments": 42, "read_by_visual_worker": 1},
+      "screenshots": {
+        "total": 66,
+        "scroll_segments": 42,
+        "read_by_visual_worker": 1
+      },
       "long_page_captures": [
-        {"state": "easy-all-open-full", "page_height": 25455, "segments": 23, "overlap_px": 71, "blank_segments": 0, "boundaries_checked": 22, "boundary_mismatches": 0},
-        {"state": "expert-all-open-full", "page_height": 20983, "segments": 19, "overlap_px": 71, "blank_segments": 0, "boundaries_checked": 18, "boundary_mismatches": 0}
+        {
+          "state": "easy-all-open-full",
+          "page_height": 25455,
+          "segments": 23,
+          "overlap_px": 71,
+          "blank_segments": 0,
+          "boundaries_checked": 22,
+          "boundary_mismatches": 0
+        },
+        {
+          "state": "expert-all-open-full",
+          "page_height": 20983,
+          "segments": 19,
+          "overlap_px": 71,
+          "blank_segments": 0,
+          "boundaries_checked": 18,
+          "boundary_mismatches": 0
+        }
       ]
     },
     {
       "name": "tablet-dark",
-      "viewport": {"width": 820, "height": 1180},
+      "viewport": {
+        "width": 820,
+        "height": 1180
+      },
       "color_scheme": "dark",
       "reduced_motion": "reduce",
       "touch_emulation": "touch capable, mouse clicks",
@@ -129,24 +233,54 @@
       "checks_total": 190,
       "horizontal_overflow": false,
       "duplicate_dom_ids": [],
-      "counts": {"findings": 3, "missing": 7, "questions": 11},
+      "counts": {
+        "findings": 3,
+        "missing": 7,
+        "questions": 11
+      },
       "failed_checks": [],
-      "keyboard_tab_stops": {"initial": 10, "result": 50},
+      "keyboard_tab_stops": {
+        "initial": 10,
+        "result": 50
+      },
       "keyboard_problems": 0,
       "requests": 22,
       "external_requests": 0,
       "non_get_requests": 0,
       "console_errors": 0,
       "page_errors": 0,
-      "screenshots": {"total": 66, "scroll_segments": 42, "read_by_visual_worker": 0},
+      "screenshots": {
+        "total": 66,
+        "scroll_segments": 42,
+        "read_by_visual_worker": 0
+      },
       "long_page_captures": [
-        {"state": "easy-all-open-full", "page_height": 25455, "segments": 23, "overlap_px": 71, "blank_segments": 0, "boundaries_checked": 22, "boundary_mismatches": 0},
-        {"state": "expert-all-open-full", "page_height": 20983, "segments": 19, "overlap_px": 71, "blank_segments": 0, "boundaries_checked": 18, "boundary_mismatches": 0}
+        {
+          "state": "easy-all-open-full",
+          "page_height": 25455,
+          "segments": 23,
+          "overlap_px": 71,
+          "blank_segments": 0,
+          "boundaries_checked": 22,
+          "boundary_mismatches": 0
+        },
+        {
+          "state": "expert-all-open-full",
+          "page_height": 20983,
+          "segments": 19,
+          "overlap_px": 71,
+          "blank_segments": 0,
+          "boundaries_checked": 18,
+          "boundary_mismatches": 0
+        }
       ]
     },
     {
       "name": "mobile-light",
-      "viewport": {"width": 390, "height": 844},
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
       "color_scheme": "light",
       "reduced_motion": "reduce",
       "touch_emulation": "mobile + touch (tap)",
@@ -155,24 +289,54 @@
       "checks_total": 191,
       "horizontal_overflow": false,
       "duplicate_dom_ids": [],
-      "counts": {"findings": 3, "missing": 7, "questions": 11},
+      "counts": {
+        "findings": 3,
+        "missing": 7,
+        "questions": 11
+      },
       "failed_checks": [],
-      "keyboard_tab_stops": {"initial": 10, "result": 50},
+      "keyboard_tab_stops": {
+        "initial": 10,
+        "result": 50
+      },
       "keyboard_problems": 0,
       "requests": 22,
       "external_requests": 0,
       "non_get_requests": 0,
       "console_errors": 0,
       "page_errors": 0,
-      "screenshots": {"total": 115, "scroll_segments": 91, "read_by_visual_worker": 3},
+      "screenshots": {
+        "total": 115,
+        "scroll_segments": 91,
+        "read_by_visual_worker": 3
+      },
       "long_page_captures": [
-        {"state": "easy-all-open-full", "page_height": 35203, "segments": 49, "overlap_px": 123, "blank_segments": 0, "boundaries_checked": 48, "boundary_mismatches": 0},
-        {"state": "expert-all-open-full", "page_height": 29711, "segments": 42, "overlap_px": 123, "blank_segments": 0, "boundaries_checked": 41, "boundary_mismatches": 0}
+        {
+          "state": "easy-all-open-full",
+          "page_height": 35203,
+          "segments": 49,
+          "overlap_px": 123,
+          "blank_segments": 0,
+          "boundaries_checked": 48,
+          "boundary_mismatches": 0
+        },
+        {
+          "state": "expert-all-open-full",
+          "page_height": 29711,
+          "segments": 42,
+          "overlap_px": 123,
+          "blank_segments": 0,
+          "boundaries_checked": 41,
+          "boundary_mismatches": 0
+        }
       ]
     },
     {
       "name": "mobile-dark",
-      "viewport": {"width": 390, "height": 844},
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
       "color_scheme": "dark",
       "reduced_motion": "reduce",
       "touch_emulation": "mobile + touch (tap)",
@@ -181,24 +345,54 @@
       "checks_total": 191,
       "horizontal_overflow": false,
       "duplicate_dom_ids": [],
-      "counts": {"findings": 3, "missing": 7, "questions": 11},
+      "counts": {
+        "findings": 3,
+        "missing": 7,
+        "questions": 11
+      },
       "failed_checks": [],
-      "keyboard_tab_stops": {"initial": 10, "result": 50},
+      "keyboard_tab_stops": {
+        "initial": 10,
+        "result": 50
+      },
       "keyboard_problems": 0,
       "requests": 22,
       "external_requests": 0,
       "non_get_requests": 0,
       "console_errors": 0,
       "page_errors": 0,
-      "screenshots": {"total": 115, "scroll_segments": 91, "read_by_visual_worker": 2},
+      "screenshots": {
+        "total": 115,
+        "scroll_segments": 91,
+        "read_by_visual_worker": 2
+      },
       "long_page_captures": [
-        {"state": "easy-all-open-full", "page_height": 35203, "segments": 49, "overlap_px": 123, "blank_segments": 0, "boundaries_checked": 48, "boundary_mismatches": 0},
-        {"state": "expert-all-open-full", "page_height": 29711, "segments": 42, "overlap_px": 123, "blank_segments": 0, "boundaries_checked": 41, "boundary_mismatches": 0}
+        {
+          "state": "easy-all-open-full",
+          "page_height": 35203,
+          "segments": 49,
+          "overlap_px": 123,
+          "blank_segments": 0,
+          "boundaries_checked": 48,
+          "boundary_mismatches": 0
+        },
+        {
+          "state": "expert-all-open-full",
+          "page_height": 29711,
+          "segments": 42,
+          "overlap_px": 123,
+          "blank_segments": 0,
+          "boundaries_checked": 41,
+          "boundary_mismatches": 0
+        }
       ]
     },
     {
       "name": "desktop-light-motion",
-      "viewport": {"width": 1366, "height": 900},
+      "viewport": {
+        "width": 1366,
+        "height": 900
+      },
       "color_scheme": "light",
       "reduced_motion": "no-preference",
       "touch_emulation": "mouse",
@@ -207,21 +401,35 @@
       "checks_total": 137,
       "horizontal_overflow": false,
       "duplicate_dom_ids": [],
-      "counts": {"findings": 3, "missing": 7, "questions": 11},
+      "counts": {
+        "findings": 3,
+        "missing": 7,
+        "questions": 11
+      },
       "failed_checks": [],
-      "keyboard_tab_stops": {"initial": 10, "result": 50},
+      "keyboard_tab_stops": {
+        "initial": 10,
+        "result": 50
+      },
       "keyboard_problems": 0,
       "requests": 22,
       "external_requests": 0,
       "non_get_requests": 0,
       "console_errors": 0,
       "page_errors": 0,
-      "screenshots": {"total": 9, "scroll_segments": 0, "read_by_visual_worker": 2},
+      "screenshots": {
+        "total": 9,
+        "scroll_segments": 0,
+        "read_by_visual_worker": 2
+      },
       "long_page_captures": []
     },
     {
       "name": "mobile-dark-motion",
-      "viewport": {"width": 390, "height": 844},
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
       "color_scheme": "dark",
       "reduced_motion": "no-preference",
       "touch_emulation": "mobile + touch (tap)",
@@ -230,16 +438,27 @@
       "checks_total": 138,
       "horizontal_overflow": false,
       "duplicate_dom_ids": [],
-      "counts": {"findings": 3, "missing": 7, "questions": 11},
+      "counts": {
+        "findings": 3,
+        "missing": 7,
+        "questions": 11
+      },
       "failed_checks": [],
-      "keyboard_tab_stops": {"initial": 10, "result": 50},
+      "keyboard_tab_stops": {
+        "initial": 10,
+        "result": 50
+      },
       "keyboard_problems": 0,
       "requests": 22,
       "external_requests": 0,
       "non_get_requests": 0,
       "console_errors": 0,
       "page_errors": 0,
-      "screenshots": {"total": 9, "scroll_segments": 0, "read_by_visual_worker": 0},
+      "screenshots": {
+        "total": 9,
+        "scroll_segments": 0,
+        "read_by_visual_worker": 0
+      },
       "long_page_captures": []
     }
   ],
@@ -257,7 +476,11 @@
       "followup_checks": "9/9",
       "axe_runs": 3,
       "axe_violations": 0,
-      "counts": {"findings": 3, "missing": 7, "questions": 11},
+      "counts": {
+        "findings": 3,
+        "missing": 7,
+        "questions": 11
+      },
       "horizontal_overflow": false,
       "clipped_controls": 0,
       "console_errors": 0,
@@ -278,10 +501,17 @@
       "followup_checks": "10/10",
       "axe_runs": 3,
       "axe_violations": 0,
-      "counts": {"findings": 3, "missing": 7, "questions": 11},
+      "counts": {
+        "findings": 3,
+        "missing": 7,
+        "questions": 11
+      },
       "horizontal_overflow": false,
       "clipped_controls": 0,
-      "keyboard_tab_stops": {"initial": 10, "result": 77},
+      "keyboard_tab_stops": {
+        "initial": 10,
+        "result": 77
+      },
       "console_errors": 0,
       "page_errors": 0,
       "requests": 7,
@@ -300,10 +530,17 @@
       "followup_checks": "10/10",
       "axe_runs": 3,
       "axe_violations": 0,
-      "counts": {"findings": 3, "missing": 7, "questions": 11},
+      "counts": {
+        "findings": 3,
+        "missing": 7,
+        "questions": 11
+      },
       "horizontal_overflow": false,
       "clipped_controls": 0,
-      "keyboard_tab_stops": {"initial": 10, "result": 77},
+      "keyboard_tab_stops": {
+        "initial": 10,
+        "result": 77
+      },
       "console_errors": 0,
       "page_errors": 0,
       "requests": 7,
@@ -322,7 +559,11 @@
       "followup_checks": "10/10",
       "axe_runs": 3,
       "axe_violations": 0,
-      "counts": {"findings": 3, "missing": 7, "questions": 11},
+      "counts": {
+        "findings": 3,
+        "missing": 7,
+        "questions": 11
+      },
       "horizontal_overflow": false,
       "clipped_controls": 0,
       "console_errors": 0,
@@ -344,11 +585,21 @@
       "followup_checks": "6/6",
       "axe_runs": 3,
       "axe_violations": 0,
-      "counts": {"findings": 3, "missing": 7, "questions": 11},
+      "counts": {
+        "findings": 3,
+        "missing": 7,
+        "questions": 11
+      },
       "horizontal_overflow": false,
       "clipped_controls": 0,
-      "keyboard_tab_stops": {"initial": 10, "result": 77},
-      "forced_colors_mode_tab_pixel_difference": [224, 219],
+      "keyboard_tab_stops": {
+        "initial": 10,
+        "result": 77
+      },
+      "forced_colors_mode_tab_pixel_difference": [
+        224,
+        219
+      ],
       "console_errors": 0,
       "page_errors": 0,
       "requests": 7,
@@ -368,10 +619,17 @@
       "followup_checks": "7/7",
       "axe_runs": 0,
       "axe_violations": 0,
-      "counts": {"findings": 3, "missing": 7, "questions": 11},
+      "counts": {
+        "findings": 3,
+        "missing": 7,
+        "questions": 11
+      },
       "horizontal_overflow": false,
       "clipped_controls": 0,
-      "forced_colors_mode_tab_pixel_difference": [186, 185],
+      "forced_colors_mode_tab_pixel_difference": [
+        186,
+        185
+      ],
       "console_errors": 0,
       "page_errors": 0,
       "requests": 7,
@@ -391,7 +649,11 @@
       "followup_checks": "9/9",
       "axe_runs": 0,
       "axe_violations": 0,
-      "counts": {"findings": 3, "missing": 7, "questions": 11},
+      "counts": {
+        "findings": 3,
+        "missing": 7,
+        "questions": 11
+      },
       "horizontal_overflow": false,
       "clipped_controls": 0,
       "print_pdf_pages": 28,
@@ -413,7 +675,11 @@
       "followup_checks": "9/9",
       "axe_runs": 3,
       "axe_violations": 0,
-      "counts": {"findings": 3, "missing": 7, "questions": 11},
+      "counts": {
+        "findings": 3,
+        "missing": 7,
+        "questions": 11
+      },
       "horizontal_overflow": false,
       "clipped_controls": 0,
       "console_errors": 0,
@@ -434,7 +700,11 @@
       "followup_checks": "8/8",
       "axe_runs": 3,
       "axe_violations": 0,
-      "counts": {"findings": 3, "missing": 7, "questions": 11},
+      "counts": {
+        "findings": 3,
+        "missing": 7,
+        "questions": 11
+      },
       "horizontal_overflow": false,
       "clipped_controls": 0,
       "console_errors": 0,
@@ -455,7 +725,11 @@
       "followup_checks": "9/9",
       "axe_runs": 3,
       "axe_violations": 0,
-      "counts": {"findings": 3, "missing": 7, "questions": 11},
+      "counts": {
+        "findings": 3,
+        "missing": 7,
+        "questions": 11
+      },
       "horizontal_overflow": false,
       "clipped_controls": 0,
       "console_errors": 0,
@@ -476,7 +750,11 @@
       "followup_checks": "8/8",
       "axe_runs": 3,
       "axe_violations": 0,
-      "counts": {"findings": 3, "missing": 7, "questions": 11},
+      "counts": {
+        "findings": 3,
+        "missing": 7,
+        "questions": 11
+      },
       "horizontal_overflow": false,
       "clipped_controls": 0,
       "console_errors": 0,
@@ -487,7 +765,23 @@
   ],
   "check_catalog": {
     "distinct_check_names": 159,
-    "runs_by_kind": {"첫 화면과 입력·검토 기본 동작": 361, "움직임": 40, "복사와 파일 저장": 97, "글자 대비(직접, 생성 글자, 표시 층, 선택 색, 초점 상태)": 263, "레이아웃(가로 넘침, id 중복)": 264, "키보드와 포커스": 90, "axe 위반": 63, "공고문 위 표시": 109, "표현 차례 이동": 115, "연결 질문과 이동 막대": 157, "전문가 보기와 역할 기록": 110, "콘솔·페이지 오류와 요청": 130, "고쳐 쓰기, 다시 검토, 지우기": 72, "/book 진입": 72, "긴 화면 구간 캡처": 12}
+    "runs_by_kind": {
+      "첫 화면과 입력·검토 기본 동작": 361,
+      "움직임": 40,
+      "복사와 파일 저장": 97,
+      "글자 대비(직접, 생성 글자, 표시 층, 선택 색, 초점 상태)": 263,
+      "레이아웃(가로 넘침, id 중복)": 264,
+      "키보드와 포커스": 90,
+      "axe 위반": 63,
+      "공고문 위 표시": 109,
+      "표현 차례 이동": 115,
+      "연결 질문과 이동 막대": 157,
+      "전문가 보기와 역할 기록": 110,
+      "콘솔·페이지 오류와 요청": 130,
+      "고쳐 쓰기, 다시 검토, 지우기": 72,
+      "/book 진입": 72,
+      "긴 화면 구간 캡처": 12
+    }
   },
   "visual_inspection": {
     "inspected_images": 13,
@@ -503,28 +797,77 @@
       "blocking_issues": 0,
       "findings": 10,
       "file_local": "tmp\\overnight-2026-10-23\\viewer\\review.md (outside the repository)",
-      "confirmed": ["V1", "V2", "V3", "V4", "V5", "V8"],
-      "judged_not_a_problem": ["V7"],
-      "not_judgeable_from_stills": ["V6"],
-      "new": ["P1", "P2", "P3", "P4", "P5", "P6", "P10"],
+      "confirmed": [
+        "V1",
+        "V2",
+        "V3",
+        "V4",
+        "V5",
+        "V8"
+      ],
+      "judged_not_a_problem": [
+        "V7"
+      ],
+      "not_judgeable_from_stills": [
+        "V6"
+      ],
+      "new": [
+        "P1",
+        "P2",
+        "P3",
+        "P4",
+        "P5",
+        "P6",
+        "P10"
+      ],
       "second_review": {
         "run": "run-2026-10-23T08-07-42 (integrated worktree 0cffa4a)",
         "method": "Pixel comparison of the 162 non-segment screenshots against the first review run (97 identical, 9 below threshold, 56 changed in 72 regions, all viewed); blank-band check of all 338 segment captures (0 blank, 57 viewed).",
-        "resolved": ["V1", "V2", "P2", "P3", "P4 (over the field)"],
-        "partly": ["P1 (focus moved away: fixed; right after Next: R1)"],
-        "new": ["R1"],
-        "still_open": ["P5", "P6", "P7", "P8", "P9", "P10", "V6"],
+        "resolved": [
+          "V1",
+          "V2",
+          "P2",
+          "P3",
+          "P4 (over the field)"
+        ],
+        "partly": [
+          "P1 (focus moved away: fixed; right after Next: R1)"
+        ],
+        "new": [
+          "R1"
+        ],
+        "still_open": [
+          "P5",
+          "P6",
+          "P7",
+          "P8",
+          "P9",
+          "P10",
+          "V6"
+        ],
         "capture_advice": "overlap consecutive segment captures by the sticky bar height (about 45 px); applied in this run, complete on desktop and tablet, short by about 16 px on mobile (T1)",
         "file_local": "tmp\\overnight-2026-10-23\\viewer\\review-2.md (outside the repository)"
       },
       "third_review": {
         "run": "run-2026-10-23T09-07-09 (integrated worktree, R1 fix commit 8b4df43)",
         "method": "Pixel comparison of the 162 non-segment screenshots against the second-review run (115 identical, 11 below threshold, 36 changed in 47 regions, all viewed; 8 stepping pairs enlarged); blank-band check of all 360 segment captures (0 blank, 7 boundaries viewed).",
-        "resolved": ["R1"],
+        "resolved": [
+          "R1"
+        ],
         "measured": "selection on the active mark 4.98:1 (computed 4.93:1) in all three viewports; active mark alone 8.47:1; selection over the field 7.94:1; the yellow ring (10.76:1 against the dark field) carries the active marker because the active fill is almost the same as the other marks (1.05:1)",
         "new_product_issues": 0,
-        "harness_finding": ["T1 (mobile segment boundaries lose about 16 px, 162 boundaries), fixed in run-2026-10-23T10-17-10"],
-        "still_open": ["P5", "P6", "P7", "P8", "P9", "P10", "V6"],
+        "harness_finding": [
+          "T1 (mobile segment boundaries lose about 16 px, 162 boundaries), fixed in run-2026-10-23T10-17-10"
+        ],
+        "still_open": [
+          "P5",
+          "P6",
+          "P7",
+          "P8",
+          "P9",
+          "P10",
+          "V6"
+        ],
         "file_local": "tmp\\overnight-2026-10-23\\viewer\\review-3.md (outside the repository)"
       },
       "note": "The reviews covered earlier runs (third: run-2026-10-23T09-07-09). This run is a fingerprint-only rerun on wt-docin; the served web files are byte-identical to run-badges-23-04-53 and the viewer did not read it."
@@ -537,7 +880,9 @@
         "severity": "medium",
         "title": "Book entry label low contrast in dark mode",
         "detail": "White on #4cc690 was 2.14:1; now #0e1613 (about 8.6:1).",
-        "screenshots": ["desktop-dark__23-book-entry.png"],
+        "screenshots": [
+          "desktop-dark__23-book-entry.png"
+        ],
         "location": "web/styles.css .book-entry .book-entry-kicker (dark block)"
       },
       {
@@ -546,7 +891,9 @@
         "severity": "medium",
         "title": "Skip link text unreadable in dark mode on focus",
         "detail": "White on #e8efe9 was 1.17:1; now #0e1613 (about 16:1).",
-        "screenshots": ["desktop-dark__04-skip-link-focus.png"],
+        "screenshots": [
+          "desktop-dark__04-skip-link-focus.png"
+        ],
         "location": "web/styles.css .skip-link, .skip-link:focus (dark block)"
       },
       {
@@ -556,7 +903,10 @@
         "severity": "major",
         "title": "Chosen mark made field text unreadable in dark mode",
         "detail": "Light yellow fill under light text was 1.36:1; now fill #4f4210 (8.47:1) with a 2px yellow ring. The first fill (#6b5a17) still gave 3.28:1 while the step selection lay on top (R1).",
-        "screenshots": ["desktop-dark__10-stepper-1.png", "mobile-dark__10-stepper-1.png"],
+        "screenshots": [
+          "desktop-dark__10-stepper-1.png",
+          "mobile-dark__10-stepper-1.png"
+        ],
         "location": "web/styles.css .posting-mark.is-active (dark block)"
       },
       {
@@ -566,7 +916,10 @@
         "severity": "major",
         "title": "Counter badges had white digits on mint in dark mode",
         "detail": "Usage steps (4), record fields (3) and book entry steps (3) were 2.15:1; now #0e1613 (about 8.6:1). The generated-text probe skipped counter() before.",
-        "screenshots": ["desktop-dark__01-first-screen.png", "desktop-dark__23-book-entry.png"],
+        "screenshots": [
+          "desktop-dark__01-first-screen.png",
+          "desktop-dark__23-book-entry.png"
+        ],
         "location": "web/styles.css .easy-steps, .book-entry-steps, .human-review-panel label ::before (dark block)"
       },
       {
@@ -576,7 +929,9 @@
         "severity": "minor",
         "title": "Selected text in the field was 3.98:1 in dark mode",
         "detail": "::selection alpha 0.5 became 0.25; measured 7.9:1 over the field (light 13.14:1).",
-        "screenshots": ["desktop-dark__17-stale-after-rewrite.png"],
+        "screenshots": [
+          "desktop-dark__17-stale-after-rewrite.png"
+        ],
         "location": "web/styles.css ::selection (dark block)"
       },
       {
@@ -586,7 +941,11 @@
         "severity": "major",
         "title": "Step selection on top of the active mark fill gave 3.28:1 in dark mode",
         "detail": "A step selects the finding text, so the dark selection color (alpha 0.35) lay on the new active fill #6b5a17: 3.25:1 right after Next (viewer 3.28:1). Now active fill #4f4210 and selection alpha 0.25: 4.96:1 with the selection on the active mark, 8.47:1 without, 7.9:1 over the field, 5.15:1 over the other marks. Found by the viewer in the second review; the earlier probe measured the selection over the field only. The harness now measures the selection stack over every mark. The viewer's third review measured 4.98:1 from pixels with the selection on the active mark (8.47:1 once focus moves away) in all three viewports and resolved R1.",
-        "screenshots": ["desktop-dark__10-stepper-1.png", "tablet-dark__10-stepper-1.png", "mobile-dark__10-stepper-1.png"],
+        "screenshots": [
+          "desktop-dark__10-stepper-1.png",
+          "tablet-dark__10-stepper-1.png",
+          "mobile-dark__10-stepper-1.png"
+        ],
         "location": "web/styles.css .posting-mark.is-active and ::selection (dark block)"
       },
       {
@@ -596,7 +955,9 @@
         "severity": "major (confirm)",
         "title": "Full-page captures blank below about y 16,400 px",
         "detail": "Reproduced: a desktop full-page capture (1366x24934) differs from scroll captures in 8 of 30 segments (y 16580 to 22383); Chromium capture limit, not layout. Pages over 15,000 px are now captured per scroll position, each shot overlapping the previous by the measured sticky bar height plus a margin: 123 px at every viewport (bar 118 px), checked by comparing the shared rows of neighbouring shots (364 boundaries, 0 mismatches; see T1). 376 segments, 0 blank.",
-        "screenshots": ["desktop-light__25-easy-all-open-full__s20.png"],
+        "screenshots": [
+          "desktop-light__25-easy-all-open-full__s20.png"
+        ],
         "location": "visual/tools/audit.cjs"
       },
       {
@@ -606,7 +967,10 @@
         "severity": "low",
         "title": "Mobile scroll captures left about 16 px bands at boundaries",
         "detail": "The harness read the sticky bar as 0 px on the mobile layout (the bar was not stuck yet at the measuring scroll position) and used a 50 px overlap against a 66 px bar, so about 16 px at each of 162 mobile boundaries appeared in no capture. Now the bar height is its pin offset plus box height (118 px, independent of scroll), the overlap is at least 71 px, and every boundary is checked by comparing the rows two neighbouring shots share. On the captures of the old-harness run (run-2026-10-23T09-07-09) the check flags 148 of 162 mobile boundaries (desktop 0 of 106, tablet 0 of 80); in this run all 364 boundaries pass (mobile 178). Found in the third review.",
-        "screenshots": ["mobile-light__25-easy-all-open-full__s20.png", "mobile-light__25-easy-all-open-full__s21.png"],
+        "screenshots": [
+          "mobile-light__25-easy-all-open-full__s20.png",
+          "mobile-light__25-easy-all-open-full__s21.png"
+        ],
         "location": "visual/tools/audit.cjs shotSegments(), visual/tools/seam.cjs"
       },
       {
@@ -616,7 +980,10 @@
         "severity": "low",
         "title": "Number badges overlap the line above on consecutive marks",
         "detail": "The 17 px badge sat 12 px above each mark and covered the line above (23.6 px2 per mark at 1366, 13.1 px2 at 820 and 390 by the probe). It is now 13 px high at top -8 px and left -4 px, inside the gap between two text lines (about 13 px at 15 px text), so it covers neither the line above nor the dash of its own line: 0 px2 in light and dark at 1366, 820, 390 and 320. Digits stay 12 px; colors and contrast are unchanged.",
-        "screenshots": ["desktop-light__06-easy-result.png", "mobile-dark__09-editor-highlights.png"],
+        "screenshots": [
+          "desktop-light__06-easy-result.png",
+          "mobile-dark__09-editor-highlights.png"
+        ],
         "location": "web/styles.css .posting-mark::before"
       },
       {
@@ -626,7 +993,9 @@
         "severity": "low",
         "title": "Badge of a mark just below the field edge shows half on mobile",
         "detail": "A badge above an out-of-view line peeked into the field edge in half. app.js now hides a badge whose box is not fully inside the field (class badge-clipped, set on every scroll, resize and render). With the field shrunk to 150 px and scrolled to its end, a half-cut badge showed at some step in all four widths before (1 of 144 to 194 steps each); none after.",
-        "screenshots": ["mobile-light__09-editor-highlights.png"],
+        "screenshots": [
+          "mobile-light__09-editor-highlights.png"
+        ],
         "location": "web/app.js clipMarkBadges, web/styles.css .badge-clipped"
       },
       {
@@ -636,7 +1005,10 @@
         "severity": "info",
         "title": "Jump bar cut at the right edge on 390 px",
         "detail": "Up to 420 px the chips wrap instead of scrolling sideways: 390 px two rows (bar 118 px), 320 px three rows (170 px), every chip visible and nothing scrollable; before, 2 chips lay outside the screen at 390 and 320 px. Jump targets keep 136 px above them and none hides under the pinned bar. On screens up to 600 px high (320 px phone, 400 percent zoom) the bar is not pinned. Above 420 px it stays one row.",
-        "screenshots": ["mobile-dark__14-expert-viewport.png", "reflow320-light__05-expert-follow-up.png"],
+        "screenshots": [
+          "mobile-dark__14-expert-viewport.png",
+          "reflow320-light__05-expert-follow-up.png"
+        ],
         "location": "web/styles.css .review-nav (max-width 420px)"
       },
       {
@@ -654,7 +1026,9 @@
         "severity": "info",
         "title": "Check button wraps to a second row once the stepper shows",
         "detail": "The viewer judged the layout intact.",
-        "screenshots": ["desktop-light__06-easy-result.png"],
+        "screenshots": [
+          "desktop-light__06-easy-result.png"
+        ],
         "location": "web/styles.css .editor-footer"
       },
       {
@@ -673,7 +1047,10 @@
         "severity": "low",
         "title": "Lone middle dot on its own line in follow-up list at 390 px",
         "detail": "The dot was typed into the text and a long unbreakable word moved to the next line, leaving the dot alone: 1 of 52 items at 390 px (a no-break space did not help in WebKit). Each item is now a span and the dot is drawn by ::before beside it: 0 of 52 in Chromium, Firefox and WebKit.",
-        "screenshots": ["webkit-mobile-dark__05-expert-follow-up.png", "reflow320-light__05-expert-follow-up.png"],
+        "screenshots": [
+          "webkit-mobile-dark__05-expert-follow-up.png",
+          "reflow320-light__05-expert-follow-up.png"
+        ],
         "location": "web/app.js follow-up markup, web/styles.css .follow-up-item"
       },
       {
@@ -683,7 +1060,10 @@
         "severity": "low",
         "title": "No static marker on a question card reached by a linked question under reduced motion",
         "detail": "The flash runs only for no-preference and lasts 1.4 s. Under reduce the card now gets a 3px outline in var(--green) (6.47:1 light, 7.96:1 dark against the card surface) on the flash class and on a card focused by pointer; keyboard focus keeps the blue ring. Checked in every reduce scenario.",
-        "screenshots": ["desktop-light__12-linked-question.png", "firefox-desktop-light__04-linked-question.png"],
+        "screenshots": [
+          "desktop-light__12-linked-question.png",
+          "firefox-desktop-light__04-linked-question.png"
+        ],
         "location": "web/styles.css reduce block"
       },
       {
@@ -693,7 +1073,10 @@
         "severity": "low",
         "title": "Mode tab background differed by only 1.14-1.15:1",
         "detail": "The chosen tab is a filled --green pill: background against the unchosen tab 5.67:1 light and 6.95:1 dark (was 1.14 and 1.15), chosen text 6.47:1 light (white) and 8.56:1 dark (#0e1613), unchosen text unchanged (5.36 and 6.56). The light theme changes too, as accepted.",
-        "screenshots": ["desktop-light__01-first-screen.png", "desktop-dark__01-first-screen.png"],
+        "screenshots": [
+          "desktop-light__01-first-screen.png",
+          "desktop-dark__01-first-screen.png"
+        ],
         "location": "web/styles.css .mode-option"
       },
       {
@@ -702,7 +1085,9 @@
         "severity": "low",
         "title": "Chosen mode tab looked like the unchosen one in forced colors",
         "detail": "Found by the forced-colors scenarios: pixel difference between the two tabs 1, because forced colors replace the fill. Now the Highlight/HighlightText pair: 224 (desktop) and 186 (phone).",
-        "screenshots": ["forced-colors-desktop__01-first-screen.png"],
+        "screenshots": [
+          "forced-colors-desktop__01-first-screen.png"
+        ],
         "location": "web/styles.css forced-colors block"
       },
       {
@@ -711,7 +1096,9 @@
         "severity": "low",
         "title": "Marks in the posting field disappeared in forced colors",
         "detail": "The fill and inset shadow of the marks are dropped by forced colors, leaving only the badge outlines. A 2px CanvasText bottom border now draws the marks.",
-        "screenshots": ["forced-colors-desktop__03-stepper.png"],
+        "screenshots": [
+          "forced-colors-desktop__03-stepper.png"
+        ],
         "location": "web/styles.css forced-colors block"
       },
       {
@@ -720,7 +1107,9 @@
         "severity": "low",
         "title": "Footer rule-set version cut off at 390 px in Firefox and WebKit",
         "detail": "The version string is one long token that these engines do not break at the hyphens, so it ran to 557-563 px and was clipped (4 overflow offenders per state); Chromium already wrapped it. overflow-wrap: anywhere on the footer code; 0 offenders now.",
-        "screenshots": ["firefox-mobile-dark__01-first-screen.png"],
+        "screenshots": [
+          "firefox-mobile-dark__01-first-screen.png"
+        ],
         "location": "web/styles.css .app-footer code"
       },
       {
@@ -748,7 +1137,14 @@
   "accessibility": {
     "tool": "axe-core",
     "version": "4.13.0",
-    "rules": ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"],
+    "rules": [
+      "wcag2a",
+      "wcag2aa",
+      "wcag21a",
+      "wcag21aa",
+      "wcag22aa",
+      "best-practice"
+    ],
     "started_at": "2026-10-24T02:04:52.773Z",
     "finished_at": "2026-10-24T02:16:00.597Z",
     "confirmed_violations": 0,
@@ -756,42 +1152,300 @@
     "injection": "Local axe-core injected with page.evaluate under the enforced CSP (no bypassCSP); the library file was an existing local copy, nothing was downloaded.",
     "axe_runs": 63,
     "scenarios": [
-      {"name": "desktop-light", "viewport": "1366x900", "color_scheme": "light", "axe_runs": 6, "violations": 0, "incomplete_node_instances": 519, "incomplete_rules": "color-contrast", "passed_rules": "45-47", "text_elements_checked": 2489, "text_contrast_failures": 0, "generated_texts_checked": 320, "generated_text_failures": 0, "marks_checked": 9, "mark_failures": 0},
-      {"name": "desktop-dark", "viewport": "1366x900", "color_scheme": "dark", "axe_runs": 6, "violations": 0, "incomplete_node_instances": 501, "incomplete_rules": "color-contrast", "passed_rules": "45-47", "text_elements_checked": 2511, "text_contrast_failures": 0, "generated_texts_checked": 320, "generated_text_failures": 0, "marks_checked": 9, "mark_failures": 0},
-      {"name": "tablet-light", "viewport": "820x1180", "color_scheme": "light", "axe_runs": 6, "violations": 0, "incomplete_node_instances": 512, "incomplete_rules": "color-contrast", "passed_rules": "45-47", "text_elements_checked": 2486, "text_contrast_failures": 0, "generated_texts_checked": 321, "generated_text_failures": 0, "marks_checked": 9, "mark_failures": 0},
-      {"name": "tablet-dark", "viewport": "820x1180", "color_scheme": "dark", "axe_runs": 6, "violations": 0, "incomplete_node_instances": 493, "incomplete_rules": "color-contrast", "passed_rules": "45-47", "text_elements_checked": 2508, "text_contrast_failures": 0, "generated_texts_checked": 321, "generated_text_failures": 0, "marks_checked": 9, "mark_failures": 0},
-      {"name": "mobile-light", "viewport": "390x844", "color_scheme": "light", "axe_runs": 6, "violations": 0, "incomplete_node_instances": 531, "incomplete_rules": "color-contrast", "passed_rules": "45-47", "text_elements_checked": 2486, "text_contrast_failures": 0, "generated_texts_checked": 318, "generated_text_failures": 0, "marks_checked": 9, "mark_failures": 0},
-      {"name": "mobile-dark", "viewport": "390x844", "color_scheme": "dark", "axe_runs": 6, "violations": 0, "incomplete_node_instances": 518, "incomplete_rules": "color-contrast", "passed_rules": "45-47", "text_elements_checked": 2509, "text_contrast_failures": 0, "generated_texts_checked": 318, "generated_text_failures": 0, "marks_checked": 9, "mark_failures": 0},
-      {"name": "zoom200-light", "viewport": "640x512", "color_scheme": "light", "axe_runs": 3, "violations": 0, "incomplete_node_instances": 53, "incomplete_rules": "color-contrast", "passed_rules": "45-47", "text_elements_checked": 651, "text_contrast_failures": 0, "generated_texts_checked": 66, "generated_text_failures": 0, "marks_checked": 3, "mark_failures": 0},
-      {"name": "zoom400-dark", "viewport": "320x256", "color_scheme": "dark", "axe_runs": 3, "violations": 0, "incomplete_node_instances": 51, "incomplete_rules": "color-contrast", "passed_rules": "45-47", "text_elements_checked": 651, "text_contrast_failures": 0, "generated_texts_checked": 66, "generated_text_failures": 0, "marks_checked": 3, "mark_failures": 0},
-      {"name": "reflow320-light", "viewport": "320x568", "color_scheme": "light", "axe_runs": 3, "violations": 0, "incomplete_node_instances": 55, "incomplete_rules": "color-contrast", "passed_rules": "45-47", "text_elements_checked": 648, "text_contrast_failures": 0, "generated_texts_checked": 66, "generated_text_failures": 0, "marks_checked": 3, "mark_failures": 0},
-      {"name": "reflow320-dark", "viewport": "320x568", "color_scheme": "dark", "axe_runs": 3, "violations": 0, "incomplete_node_instances": 51, "incomplete_rules": "color-contrast", "passed_rules": "45-47", "text_elements_checked": 651, "text_contrast_failures": 0, "generated_texts_checked": 66, "generated_text_failures": 0, "marks_checked": 3, "mark_failures": 0},
-      {"name": "forced-colors-desktop", "viewport": "1366x900", "color_scheme": "light", "axe_runs": 3, "violations": 0, "incomplete_node_instances": 0, "incomplete_rules": "", "passed_rules": "44-46", "text_elements_checked": 0, "text_contrast_failures": 0, "generated_texts_checked": 0, "generated_text_failures": 0, "marks_checked": 0, "mark_failures": 0},
-      {"name": "firefox-desktop-light", "viewport": "1366x900", "color_scheme": "light", "axe_runs": 3, "violations": 0, "incomplete_node_instances": 54, "incomplete_rules": "color-contrast", "passed_rules": "45-47", "text_elements_checked": 0, "text_contrast_failures": 0, "generated_texts_checked": 0, "generated_text_failures": 0, "marks_checked": 0, "mark_failures": 0},
-      {"name": "firefox-mobile-dark", "viewport": "390x844", "color_scheme": "dark", "axe_runs": 3, "violations": 0, "incomplete_node_instances": 47, "incomplete_rules": "color-contrast", "passed_rules": "45-47", "text_elements_checked": 0, "text_contrast_failures": 0, "generated_texts_checked": 0, "generated_text_failures": 0, "marks_checked": 0, "mark_failures": 0},
-      {"name": "webkit-desktop-light", "viewport": "1366x900", "color_scheme": "light", "axe_runs": 3, "violations": 0, "incomplete_node_instances": 52, "incomplete_rules": "color-contrast", "passed_rules": "45-47", "text_elements_checked": 0, "text_contrast_failures": 0, "generated_texts_checked": 0, "generated_text_failures": 0, "marks_checked": 0, "mark_failures": 0},
-      {"name": "webkit-mobile-dark", "viewport": "390x844", "color_scheme": "dark", "axe_runs": 3, "violations": 0, "incomplete_node_instances": 38, "incomplete_rules": "color-contrast", "passed_rules": "45-47", "text_elements_checked": 0, "text_contrast_failures": 0, "generated_texts_checked": 0, "generated_text_failures": 0, "marks_checked": 0, "mark_failures": 0}
+      {
+        "name": "desktop-light",
+        "viewport": "1366x900",
+        "color_scheme": "light",
+        "axe_runs": 6,
+        "violations": 0,
+        "incomplete_node_instances": 519,
+        "incomplete_rules": "color-contrast",
+        "passed_rules": "45-47",
+        "text_elements_checked": 2489,
+        "text_contrast_failures": 0,
+        "generated_texts_checked": 320,
+        "generated_text_failures": 0,
+        "marks_checked": 9,
+        "mark_failures": 0
+      },
+      {
+        "name": "desktop-dark",
+        "viewport": "1366x900",
+        "color_scheme": "dark",
+        "axe_runs": 6,
+        "violations": 0,
+        "incomplete_node_instances": 501,
+        "incomplete_rules": "color-contrast",
+        "passed_rules": "45-47",
+        "text_elements_checked": 2511,
+        "text_contrast_failures": 0,
+        "generated_texts_checked": 320,
+        "generated_text_failures": 0,
+        "marks_checked": 9,
+        "mark_failures": 0
+      },
+      {
+        "name": "tablet-light",
+        "viewport": "820x1180",
+        "color_scheme": "light",
+        "axe_runs": 6,
+        "violations": 0,
+        "incomplete_node_instances": 512,
+        "incomplete_rules": "color-contrast",
+        "passed_rules": "45-47",
+        "text_elements_checked": 2486,
+        "text_contrast_failures": 0,
+        "generated_texts_checked": 321,
+        "generated_text_failures": 0,
+        "marks_checked": 9,
+        "mark_failures": 0
+      },
+      {
+        "name": "tablet-dark",
+        "viewport": "820x1180",
+        "color_scheme": "dark",
+        "axe_runs": 6,
+        "violations": 0,
+        "incomplete_node_instances": 493,
+        "incomplete_rules": "color-contrast",
+        "passed_rules": "45-47",
+        "text_elements_checked": 2508,
+        "text_contrast_failures": 0,
+        "generated_texts_checked": 321,
+        "generated_text_failures": 0,
+        "marks_checked": 9,
+        "mark_failures": 0
+      },
+      {
+        "name": "mobile-light",
+        "viewport": "390x844",
+        "color_scheme": "light",
+        "axe_runs": 6,
+        "violations": 0,
+        "incomplete_node_instances": 531,
+        "incomplete_rules": "color-contrast",
+        "passed_rules": "45-47",
+        "text_elements_checked": 2486,
+        "text_contrast_failures": 0,
+        "generated_texts_checked": 318,
+        "generated_text_failures": 0,
+        "marks_checked": 9,
+        "mark_failures": 0
+      },
+      {
+        "name": "mobile-dark",
+        "viewport": "390x844",
+        "color_scheme": "dark",
+        "axe_runs": 6,
+        "violations": 0,
+        "incomplete_node_instances": 518,
+        "incomplete_rules": "color-contrast",
+        "passed_rules": "45-47",
+        "text_elements_checked": 2509,
+        "text_contrast_failures": 0,
+        "generated_texts_checked": 318,
+        "generated_text_failures": 0,
+        "marks_checked": 9,
+        "mark_failures": 0
+      },
+      {
+        "name": "zoom200-light",
+        "viewport": "640x512",
+        "color_scheme": "light",
+        "axe_runs": 3,
+        "violations": 0,
+        "incomplete_node_instances": 53,
+        "incomplete_rules": "color-contrast",
+        "passed_rules": "45-47",
+        "text_elements_checked": 651,
+        "text_contrast_failures": 0,
+        "generated_texts_checked": 66,
+        "generated_text_failures": 0,
+        "marks_checked": 3,
+        "mark_failures": 0
+      },
+      {
+        "name": "zoom400-dark",
+        "viewport": "320x256",
+        "color_scheme": "dark",
+        "axe_runs": 3,
+        "violations": 0,
+        "incomplete_node_instances": 51,
+        "incomplete_rules": "color-contrast",
+        "passed_rules": "45-47",
+        "text_elements_checked": 651,
+        "text_contrast_failures": 0,
+        "generated_texts_checked": 66,
+        "generated_text_failures": 0,
+        "marks_checked": 3,
+        "mark_failures": 0
+      },
+      {
+        "name": "reflow320-light",
+        "viewport": "320x568",
+        "color_scheme": "light",
+        "axe_runs": 3,
+        "violations": 0,
+        "incomplete_node_instances": 55,
+        "incomplete_rules": "color-contrast",
+        "passed_rules": "45-47",
+        "text_elements_checked": 648,
+        "text_contrast_failures": 0,
+        "generated_texts_checked": 66,
+        "generated_text_failures": 0,
+        "marks_checked": 3,
+        "mark_failures": 0
+      },
+      {
+        "name": "reflow320-dark",
+        "viewport": "320x568",
+        "color_scheme": "dark",
+        "axe_runs": 3,
+        "violations": 0,
+        "incomplete_node_instances": 51,
+        "incomplete_rules": "color-contrast",
+        "passed_rules": "45-47",
+        "text_elements_checked": 651,
+        "text_contrast_failures": 0,
+        "generated_texts_checked": 66,
+        "generated_text_failures": 0,
+        "marks_checked": 3,
+        "mark_failures": 0
+      },
+      {
+        "name": "forced-colors-desktop",
+        "viewport": "1366x900",
+        "color_scheme": "light",
+        "axe_runs": 3,
+        "violations": 0,
+        "incomplete_node_instances": 0,
+        "incomplete_rules": "",
+        "passed_rules": "44-46",
+        "text_elements_checked": 0,
+        "text_contrast_failures": 0,
+        "generated_texts_checked": 0,
+        "generated_text_failures": 0,
+        "marks_checked": 0,
+        "mark_failures": 0
+      },
+      {
+        "name": "firefox-desktop-light",
+        "viewport": "1366x900",
+        "color_scheme": "light",
+        "axe_runs": 3,
+        "violations": 0,
+        "incomplete_node_instances": 54,
+        "incomplete_rules": "color-contrast",
+        "passed_rules": "45-47",
+        "text_elements_checked": 0,
+        "text_contrast_failures": 0,
+        "generated_texts_checked": 0,
+        "generated_text_failures": 0,
+        "marks_checked": 0,
+        "mark_failures": 0
+      },
+      {
+        "name": "firefox-mobile-dark",
+        "viewport": "390x844",
+        "color_scheme": "dark",
+        "axe_runs": 3,
+        "violations": 0,
+        "incomplete_node_instances": 47,
+        "incomplete_rules": "color-contrast",
+        "passed_rules": "45-47",
+        "text_elements_checked": 0,
+        "text_contrast_failures": 0,
+        "generated_texts_checked": 0,
+        "generated_text_failures": 0,
+        "marks_checked": 0,
+        "mark_failures": 0
+      },
+      {
+        "name": "webkit-desktop-light",
+        "viewport": "1366x900",
+        "color_scheme": "light",
+        "axe_runs": 3,
+        "violations": 0,
+        "incomplete_node_instances": 52,
+        "incomplete_rules": "color-contrast",
+        "passed_rules": "45-47",
+        "text_elements_checked": 0,
+        "text_contrast_failures": 0,
+        "generated_texts_checked": 0,
+        "generated_text_failures": 0,
+        "marks_checked": 0,
+        "mark_failures": 0
+      },
+      {
+        "name": "webkit-mobile-dark",
+        "viewport": "390x844",
+        "color_scheme": "dark",
+        "axe_runs": 3,
+        "violations": 0,
+        "incomplete_node_instances": 38,
+        "incomplete_rules": "color-contrast",
+        "passed_rules": "45-47",
+        "text_elements_checked": 0,
+        "text_contrast_failures": 0,
+        "generated_texts_checked": 0,
+        "generated_text_failures": 0,
+        "marks_checked": 0,
+        "mark_failures": 0
+      }
     ],
     "incomplete_total_node_instances": 3475,
-    "incomplete_reason_runs": {"bgGradient": 59, "bgImage": 32, "bgOverlap": 34, "nonBmp": 34, "pseudoContent": 29, "shortTextContent": 6},
+    "incomplete_reason_runs": {
+      "bgGradient": 59,
+      "bgImage": 32,
+      "bgOverlap": 34,
+      "nonBmp": 34,
+      "pseudoContent": 29,
+      "shortTextContent": 6
+    },
     "incomplete_explanation": "All 3475 incomplete node instances over 63 axe runs are color-contrast (runs by reason: gradients 59, overlaps 34, non-BMP text 34, background images 32, generated content 29, short text 6); repeated instances across states, not distinct issues. Manual scans judged 17590 solid-background text elements (0 failures), 2182 generated texts incl. counter numbers (0) and 66 highlight marks over field text (0); 481 text elements over background images or gradients were not judged.",
     "manual_scans": {
-      "text_contrast": {"elements_checked": 17590, "failures": 0, "not_judged_over_background_image": 481},
-      "generated_text": {"checked": 2182, "failures": 0, "includes_counter_numbers": true},
-      "highlight_marks_over_field_text": {"checked": 66, "failures": 0},
+      "text_contrast": {
+        "elements_checked": 17590,
+        "failures": 0,
+        "not_judged_over_background_image": 481
+      },
+      "generated_text": {
+        "checked": 2182,
+        "failures": 0,
+        "includes_counter_numbers": true
+      },
+      "highlight_marks_over_field_text": {
+        "checked": 66,
+        "failures": 0
+      },
       "selection_contrast_ratio": {
-        "light": [13.14],
-        "dark": [7.9]
+        "light": [
+          13.14
+        ],
+        "dark": [
+          7.9
+        ]
       },
       "focus_state_contrast_failures": 0,
       "method": "Computed colors composited over solid ancestor backgrounds (WCAG 2.x ratio, 4.5 normal text, 3.0 large); elements over a background image or gradient are not judged."
     },
-    "keyboard": {"method": "Tab from the skip link through the whole document; every visible enabled focusable element outside a closed details must receive focus; focus indicator from outline, box-shadow or a pixel change on blur.", "tab_stops_first_screen": 10, "tab_stops_result": 50},
+    "keyboard": {
+      "method": "Tab from the skip link through the whole document; every visible enabled focusable element outside a closed details must receive focus; focus indicator from outline, box-shadow or a pixel change on blur.",
+      "tab_stops_first_screen": 10,
+      "tab_stops_result": 50
+    },
     "console_errors": 0,
     "page_errors": 0,
     "blocked_requests": 0
   },
-  "environment": {"min_free_memory_gb_sampled": 5.91, "memory_waits": 0, "retries": 0, "server": "python -m mcp_server.local_runtime web --port 8237 via visual/tools/serve.py (127.0.0.1, FAIRPOST_* environment removed, AI/law supplement disabled); pages http://127.0.0.1:8237/web/ and /book", "served_files_match_worktree": true, "served_files_file": "evidence/served-files-wt-docin.json"},
+  "environment": {
+    "min_free_memory_gb_sampled": 5.91,
+    "memory_waits": 0,
+    "retries": 0,
+    "server": "python -m mcp_server.local_runtime web --port 8237 via visual/tools/serve.py (127.0.0.1, FAIRPOST_* environment removed, AI/law supplement disabled); pages http://127.0.0.1:8237/web/ and /book",
+    "served_files_match_worktree": true,
+    "served_files_file": "evidence/served-files-wt-docin.json"
+  },
   "style_change": {
     "file": "web/styles.css, web/app.js",
     "commit": "follow-up fcafffd (tests e6f4771) on agent/2026-10-23-web-followups, merged into 0625558; earlier dark-mode work 1229563 and 8b4df43",
@@ -805,14 +1459,26 @@
       "@media (forced-colors: active) { .mode-option[aria-pressed=\"true\"] { forced-color-adjust: none; background: Highlight; color: HighlightText } .posting-mark { border-bottom: 2px solid CanvasText } }",
       "earlier dark block: active mark #4f4210, skip link and badge digits #0e1613, ::selection alpha 0.25"
     ],
-    "computed_style_ab": {"status": "not rerun", "reason": "the follow-up changes the light theme on purpose (chosen mode tab, reduced-motion rules); the before/after probe and the old-files run below replace the comparison"},
-    "light_screenshot_comparison": {"against_run": "run-badges-23-04-53", "identical": 87, "different": 14, "note": "Light screens differ from the previous run because the chosen mode tab is now a filled pill (accepted change) and because of clock stamps and sub-pixel offsets."}
+    "computed_style_ab": {
+      "status": "not rerun",
+      "reason": "the follow-up changes the light theme on purpose (chosen mode tab, reduced-motion rules); the before/after probe and the old-files run below replace the comparison"
+    },
+    "light_screenshot_comparison": {
+      "against_run": "run-badges-23-04-53",
+      "identical": 87,
+      "different": 14,
+      "note": "Light screens differ from the previous run because the chosen mode tab is now a filled pill (accepted change) and because of clock stamps and sub-pixel offsets."
+    }
   },
   "followup_2026_10_23": {
     "source_tree": "wt-docin, branch agent/2026-10-24-document-input at 85c9a6d: 3588b71 (badge and jump bar fixes 6d5de6b, audited in run-badges-23-04-53) + document input commits (cli/document_input.py, cli/main.py, cli/document_input.py added to RUNTIME_SOURCE_FILES in mcp_server/build_identity.py, tests, README, docs/document-input.md). web/ is byte-identical to 3588b71, so only the runtime fingerprint changed.",
     "earlier_follow_up": "V6, P6, P10, P5 and the forced-colors and footer additions (fcafffd) are carried over; their before/after probe and old-files run are in the evidence of run-follow-20-31-51.",
     "badges": {
-      "fixed": ["V3/P8 badge size and place", "V4/P9 badges cut by the field edge are hidden", "V5/P7 jump bar wraps up to 420 px"],
+      "fixed": [
+        "V3/P8 badge size and place",
+        "V4/P9 badges cut by the field edge are hidden",
+        "V5/P7 jump bar wraps up to 420 px"
+      ],
       "before_after_probe": [
         "5bd72cb 1366x900: badge 17x17, overlap with the line above 23.6/23.6/23.6 px2 per mark, cut badges in the sweep 1 of 144 steps, jump bar 1 row(s) 66 px, chips outside the screen 0",
         "5bd72cb 820x1180: badge 17x17, overlap with the line above 13.1/13.1/13.1 px2 per mark, cut badges in the sweep 1 of 156 steps, jump bar 1 row(s) 66 px, chips outside the screen 0",
@@ -825,17 +1491,94 @@
       ],
       "dark_note": "light and dark give the same numbers",
       "jump_bar_widths": [
-        {"viewport": "320x844", "rows": 3, "bar_height": 170, "position": "sticky", "chips_outside_screen": 0, "sideways_scroll": false},
-        {"viewport": "320x568", "rows": 3, "bar_height": 170, "position": "static", "chips_outside_screen": 0, "sideways_scroll": false},
-        {"viewport": "360x740", "rows": 2, "bar_height": 118, "position": "sticky", "chips_outside_screen": 0, "sideways_scroll": false},
-        {"viewport": "390x844", "rows": 2, "bar_height": 118, "position": "sticky", "chips_outside_screen": 0, "sideways_scroll": false},
-        {"viewport": "420x844", "rows": 2, "bar_height": 118, "position": "sticky", "chips_outside_screen": 0, "sideways_scroll": false},
-        {"viewport": "421x844", "rows": 1, "bar_height": 66, "position": "sticky", "chips_outside_screen": 2, "sideways_scroll": true},
-        {"viewport": "480x844", "rows": 1, "bar_height": 66, "position": "sticky", "chips_outside_screen": 1, "sideways_scroll": true},
-        {"viewport": "540x844", "rows": 1, "bar_height": 66, "position": "sticky", "chips_outside_screen": 0, "sideways_scroll": true},
-        {"viewport": "600x844", "rows": 1, "bar_height": 66, "position": "sticky", "chips_outside_screen": 0, "sideways_scroll": false},
-        {"viewport": "820x1180", "rows": 1, "bar_height": 66, "position": "sticky", "chips_outside_screen": 0, "sideways_scroll": false},
-        {"viewport": "1366x900", "rows": 1, "bar_height": 66, "position": "sticky", "chips_outside_screen": 0, "sideways_scroll": false}
+        {
+          "viewport": "320x844",
+          "rows": 3,
+          "bar_height": 170,
+          "position": "sticky",
+          "chips_outside_screen": 0,
+          "sideways_scroll": false
+        },
+        {
+          "viewport": "320x568",
+          "rows": 3,
+          "bar_height": 170,
+          "position": "static",
+          "chips_outside_screen": 0,
+          "sideways_scroll": false
+        },
+        {
+          "viewport": "360x740",
+          "rows": 2,
+          "bar_height": 118,
+          "position": "sticky",
+          "chips_outside_screen": 0,
+          "sideways_scroll": false
+        },
+        {
+          "viewport": "390x844",
+          "rows": 2,
+          "bar_height": 118,
+          "position": "sticky",
+          "chips_outside_screen": 0,
+          "sideways_scroll": false
+        },
+        {
+          "viewport": "420x844",
+          "rows": 2,
+          "bar_height": 118,
+          "position": "sticky",
+          "chips_outside_screen": 0,
+          "sideways_scroll": false
+        },
+        {
+          "viewport": "421x844",
+          "rows": 1,
+          "bar_height": 66,
+          "position": "sticky",
+          "chips_outside_screen": 2,
+          "sideways_scroll": true
+        },
+        {
+          "viewport": "480x844",
+          "rows": 1,
+          "bar_height": 66,
+          "position": "sticky",
+          "chips_outside_screen": 1,
+          "sideways_scroll": true
+        },
+        {
+          "viewport": "540x844",
+          "rows": 1,
+          "bar_height": 66,
+          "position": "sticky",
+          "chips_outside_screen": 0,
+          "sideways_scroll": true
+        },
+        {
+          "viewport": "600x844",
+          "rows": 1,
+          "bar_height": 66,
+          "position": "sticky",
+          "chips_outside_screen": 0,
+          "sideways_scroll": false
+        },
+        {
+          "viewport": "820x1180",
+          "rows": 1,
+          "bar_height": 66,
+          "position": "sticky",
+          "chips_outside_screen": 0,
+          "sideways_scroll": false
+        },
+        {
+          "viewport": "1366x900",
+          "rows": 1,
+          "bar_height": 66,
+          "position": "sticky",
+          "chips_outside_screen": 0,
+          "sideways_scroll": false
+        }
       ]
     },
     "old_files_run": {
@@ -845,10 +1588,19 @@
       "checks_passed": 1899,
       "checks_total": 1955,
       "failed_checks": 56,
-      "failed_by_item": {"P8": 19, "P9": 19, "P7": 18},
+      "failed_by_item": {
+        "P8": 19,
+        "P9": 19,
+        "P7": 18
+      },
       "note": "the checks of this harness against the files before the badge and jump bar fixes; every failure is one of the new P7, P8 or P9 checks"
     },
-    "not_fixed": ["V7 check button wrap (not a problem)", "V8 no in-page color switch", "print: the brand header is printed; with every folded section open the memo is 28 A4 pages", "between 421 and about 540 px the jump bar stays one swipeable row, as instructed (chips can need a sideways swipe)"]
+    "not_fixed": [
+      "V7 check button wrap (not a problem)",
+      "V8 no in-page color switch",
+      "print: the brand header is printed; with every folded section open the memo is 28 A4 pages",
+      "between 421 and about 540 px the jump bar stays one swipeable row, as instructed (chips can need a sideways swipe)"
+    ]
   },
   "harness_changes": {
     "added": [
@@ -871,33 +1623,79 @@
       "int_0cffa4a_dark": {
         "failing_items": 6,
         "selection_over_mark_failures": 6,
-        "selection_over_detail": ["result:n1:4.18", "result:n2:4.18", "result:n3:4.18", "result-active-mark:n1 active:3.25", "result-active-mark:n2:4.18", "result-active-mark:n3:4.18"],
+        "selection_over_detail": [
+          "result:n1:4.18",
+          "result:n2:4.18",
+          "result:n3:4.18",
+          "result-active-mark:n1 active:3.25",
+          "result-active-mark:n2:4.18",
+          "result-active-mark:n3:4.18"
+        ],
         "selection_ratio": 5.99
       },
       "current_dark_failing_items": 0,
-      "light_failing_items_all_variants": [0, 0, 0],
+      "light_failing_items_all_variants": [
+        0,
+        0,
+        0
+      ],
       "current_dark_selection_over_mark_failures": 0
     },
     "long_page_capture": {
       "segments_in_run": 376,
       "blank_segments": 0,
-      "overlap_px": {"desktop": 71, "tablet": 71, "mobile": 123},
-      "sticky_bar_measured_px": {"desktop": 66, "tablet": 66, "mobile": 118},
+      "overlap_px": {
+        "desktop": 71,
+        "tablet": 71,
+        "mobile": 123
+      },
+      "sticky_bar_measured_px": {
+        "desktop": 66,
+        "tablet": 66,
+        "mobile": 118
+      },
       "boundary_check": {
-        "in_harness": {"boundaries": 364, "failures": 0},
+        "in_harness": {
+          "boundaries": 364,
+          "failures": 0
+        },
         "offline_recheck_of_this_run": {
-          "desktop": {"boundaries": 106, "failures": 0},
-          "tablet": {"boundaries": 80, "failures": 0},
-          "mobile": {"boundaries": 178, "failures": 0}
+          "desktop": {
+            "boundaries": 106,
+            "failures": 0
+          },
+          "tablet": {
+            "boundaries": 80,
+            "failures": 0
+          },
+          "mobile": {
+            "boundaries": 178,
+            "failures": 0
+          }
         },
         "old_harness_run_09_07_09": {
-          "desktop": {"boundaries": 106, "failures": 0},
-          "tablet": {"boundaries": 80, "failures": 0},
-          "mobile": {"boundaries": 162, "failures": 148}
+          "desktop": {
+            "boundaries": 106,
+            "failures": 0
+          },
+          "tablet": {
+            "boundaries": 80,
+            "failures": 0
+          },
+          "mobile": {
+            "boundaries": 162,
+            "failures": 148
+          }
         },
         "previous_run_note": "reproduces the old mobile gap at 148 of 162 mobile boundaries; of the other 14, 4 are clamped last shots that overlap far more than the bar and 10 have mostly plain rows under the bar"
       },
-      "legacy_check": {"image": "1366x24934", "segments": 30, "segments_differing": 8, "first_differing_y": 16580, "last_differing_y": 22383}
+      "legacy_check": {
+        "image": "1366x24934",
+        "segments": 30,
+        "segments_differing": 8,
+        "first_differing_y": 16580,
+        "last_differing_y": 22383
+      }
     }
   },
   "tests": {
@@ -954,16 +1752,46 @@
     "synthetic_posting_sha256": "62a0b5a85945e1c3e148cdb6f79d6d6b3bc888fdbb5a841f3338bfff5efe5ea5",
     "axe_core_file_sha256": "c24f097bd2f451d4f933e8bc7d8d539f8672a2ebcb5cc9f9f3eec8ca9470a0c1",
     "extra_originals": [
-      {"file": "evidence/badges-probe.json", "sha256": "7cc2d3c6f834f4b3a8f6fd55e5109da2558c7f126066948dea7c0fdca05ec9e6"},
-      {"file": "evidence/jump-widths.json", "sha256": "2219586011deb93fb676814ae24518b8dfd11e8a40078f944a9e3ddda7887786"},
-      {"file": "evidence/followup-probe.json", "sha256": "fe39d08ac5770203a32b8c9571ca851de54318d3d091d6f8195efcacf6664e3e"},
-      {"file": "evidence/old-files-run-summary.json", "sha256": "4533ea464f9c72ae65e524ba51a127d7bbae5a87fe3868c712e88e09fdb6aa88"},
-      {"file": "evidence/css-variant-probe.json", "sha256": "86e6b705c29c1d40714a40e0def11d2f7db33b13b9de00c6fce2d65ce8715267"},
-      {"file": "evidence/served-files-wt-docin.json", "sha256": "9e0992790878573ec3b6b50d681fbcfbe766126136b43a0b008895ddddd8a753"},
-      {"file": "evidence/pytest-subset-docin.log", "sha256": "0f43b8606c5b2be463b514577d38811b534a67c172f7c554296844913a7bd662"},
-      {"file": "evidence/pytest-evidence-docin.log", "sha256": "5a2bc8f7c7ca7d45dc312db9621ec4cac75ecedf19473e8224b9c27f6c994924"},
-      {"file": "evidence/pytest-full-badges.log", "sha256": "2eaa9cba30a211fe8ed52ac697d8ab55b6fc6e83f2637f2556870e08e16668ba"},
-      {"file": "evidence/min-free-samples.json", "sha256": "384fac5a05e849a31c9b9e0fd5bc149e62309f6f9456bdf9bccc8293c106ff4a"}
+      {
+        "file": "evidence/badges-probe.json",
+        "sha256": "7cc2d3c6f834f4b3a8f6fd55e5109da2558c7f126066948dea7c0fdca05ec9e6"
+      },
+      {
+        "file": "evidence/jump-widths.json",
+        "sha256": "2219586011deb93fb676814ae24518b8dfd11e8a40078f944a9e3ddda7887786"
+      },
+      {
+        "file": "evidence/followup-probe.json",
+        "sha256": "fe39d08ac5770203a32b8c9571ca851de54318d3d091d6f8195efcacf6664e3e"
+      },
+      {
+        "file": "evidence/old-files-run-summary.json",
+        "sha256": "4533ea464f9c72ae65e524ba51a127d7bbae5a87fe3868c712e88e09fdb6aa88"
+      },
+      {
+        "file": "evidence/css-variant-probe.json",
+        "sha256": "86e6b705c29c1d40714a40e0def11d2f7db33b13b9de00c6fce2d65ce8715267"
+      },
+      {
+        "file": "evidence/served-files-wt-docin.json",
+        "sha256": "9e0992790878573ec3b6b50d681fbcfbe766126136b43a0b008895ddddd8a753"
+      },
+      {
+        "file": "evidence/pytest-subset-docin.log",
+        "sha256": "0f43b8606c5b2be463b514577d38811b534a67c172f7c554296844913a7bd662"
+      },
+      {
+        "file": "evidence/pytest-evidence-docin.log",
+        "sha256": "5a2bc8f7c7ca7d45dc312db9621ec4cac75ecedf19473e8224b9c27f6c994924"
+      },
+      {
+        "file": "evidence/pytest-full-badges.log",
+        "sha256": "2eaa9cba30a211fe8ed52ac697d8ab55b6fc6e83f2637f2556870e08e16668ba"
+      },
+      {
+        "file": "evidence/min-free-samples.json",
+        "sha256": "384fac5a05e849a31c9b9e0fd5bc149e62309f6f9456bdf9bccc8293c106ff4a"
+      }
     ]
   },
   "limitations": [
@@ -982,5 +1810,7 @@
     "The computed-style A/B of earlier runs was not rerun (the light theme changes on purpose); the CSS variant probe is carried over from run-2026-10-23T09-07-09 (dark contrast variants of the earlier fixes).",
     "Open: V7 (not a problem) and V8; print repeats the brand header and a fully expanded memo is 28 A4 pages; between 421 and about 540 px the jump bar is still one swipeable row.",
     "Badge overlap is measured from geometry: character boxes shrunk to the glyph body (14 percent top and bottom, calibrated on a 14 px ink band at 15 px text) against the badge box taken from its computed position; other fonts have other ink offsets, so the clearance is 1 to 3 px and not a pixel guarantee."
-  ]
+  ],
+  "historical_reason": "2026-12-25에 web/app.js와 web/engine.js가 바뀌었다. 화면 배치와 색은 그대로지만 이 기록의 전체 시나리오를 다시 돌리지 않았다.",
+  "historical_marked_at": "2026-12-25T19:15:50+09:00"
 }

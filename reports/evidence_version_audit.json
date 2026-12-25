@@ -1,5 +1,5 @@
 {
-  "checked_at": "2026-10-24T15:53:18+09:00",
+  "checked_at": "2026-12-25T19:15:54+09:00",
   "historical_paths_skipped": [
     "reports/github_ci_audit-2026-10-13-extension.json",
     "reports/github_ci_audit-2026-10-13.json",
@@ -29,6 +29,7 @@
     "reports/web_extension_local_audit-2026-10-13.json",
     "reports/web_extension_production_audit-2026-10-13.json",
     "reports/web_production_audit-2026-10-13.json",
+    "reports/web_visual_audit.json",
     "reports/youth_job_rule_coverage.json"
   ],
   "matching_version": "match-13f5d6e7c53a493f",
@@ -36,9 +37,9 @@
   "reports": [
     {
       "claims_current": false,
-      "expected_runtime_source_fingerprint": "runtime-a9e36501f0718d56c34f761f26e80540f6ef98611dfb9ff36fce39a4214d5a5b",
+      "expected_runtime_source_fingerprint": "runtime-b37bd6faeff7b122183d3a1f1e9437ea66830b999874e41a4c877e472fe4ad70",
       "expected_schema_version": null,
-      "expected_validation_source_fingerprint": "validation-b14f8d355a6963e452e59717b1312585ea3fb3fbe05b0a0a2148854790d38d05",
+      "expected_validation_source_fingerprint": "validation-be9aad9aa090ac41179d146af96595b94ea7ee083139a031c12fc08e98ad30b3",
       "matching_version": "match-2b470bfabfd83536",
       "matching_version_matches": false,
       "path": "reports/build_artifact-1h-candidate-2026-10-13.json",
@@ -66,9 +67,9 @@
     },
     {
       "claims_current": false,
-      "expected_runtime_source_fingerprint": "runtime-a9e36501f0718d56c34f761f26e80540f6ef98611dfb9ff36fce39a4214d5a5b",
+      "expected_runtime_source_fingerprint": "runtime-b37bd6faeff7b122183d3a1f1e9437ea66830b999874e41a4c877e472fe4ad70",
       "expected_schema_version": null,
-      "expected_validation_source_fingerprint": "validation-b14f8d355a6963e452e59717b1312585ea3fb3fbe05b0a0a2148854790d38d05",
+      "expected_validation_source_fingerprint": "validation-be9aad9aa090ac41179d146af96595b94ea7ee083139a031c12fc08e98ad30b3",
       "matching_version": "match-2b470bfabfd83536",
       "matching_version_matches": false,
       "path": "reports/build_artifact-2h-candidate-2026-10-13.json",
@@ -96,9 +97,9 @@
     },
     {
       "claims_current": false,
-      "expected_runtime_source_fingerprint": "runtime-a9e36501f0718d56c34f761f26e80540f6ef98611dfb9ff36fce39a4214d5a5b",
+      "expected_runtime_source_fingerprint": "runtime-b37bd6faeff7b122183d3a1f1e9437ea66830b999874e41a4c877e472fe4ad70",
       "expected_schema_version": null,
-      "expected_validation_source_fingerprint": "validation-b14f8d355a6963e452e59717b1312585ea3fb3fbe05b0a0a2148854790d38d05",
+      "expected_validation_source_fingerprint": "validation-be9aad9aa090ac41179d146af96595b94ea7ee083139a031c12fc08e98ad30b3",
       "matching_version": "match-fa5e6d7a5c7d2904",
       "matching_version_matches": false,
       "path": "reports/build_artifact-8h-candidate-2026-09-12.json",
@@ -126,9 +127,9 @@
     },
     {
       "claims_current": false,
-      "expected_runtime_source_fingerprint": "runtime-a9e36501f0718d56c34f761f26e80540f6ef98611dfb9ff36fce39a4214d5a5b",
+      "expected_runtime_source_fingerprint": "runtime-b37bd6faeff7b122183d3a1f1e9437ea66830b999874e41a4c877e472fe4ad70",
       "expected_schema_version": null,
-      "expected_validation_source_fingerprint": "validation-b14f8d355a6963e452e59717b1312585ea3fb3fbe05b0a0a2148854790d38d05",
+      "expected_validation_source_fingerprint": "validation-be9aad9aa090ac41179d146af96595b94ea7ee083139a031c12fc08e98ad30b3",
       "matching_version": "match-fa5e6d7a5c7d2904",
       "matching_version_matches": false,
       "path": "reports/build_artifact-v0.4-candidate-2026-10-03.json",
@@ -198,7 +199,7 @@
     },
     {
       "claims_current": false,
-      "expected_runtime_source_fingerprint": "runtime-a9e36501f0718d56c34f761f26e80540f6ef98611dfb9ff36fce39a4214d5a5b",
+      "expected_runtime_source_fingerprint": "runtime-b37bd6faeff7b122183d3a1f1e9437ea66830b999874e41a4c877e472fe4ad70",
       "expected_schema_version": null,
       "expected_validation_source_fingerprint": null,
       "matching_version": null,
@@ -223,7 +224,7 @@
     },
     {
       "claims_current": true,
-      "expected_runtime_source_fingerprint": "runtime-a9e36501f0718d56c34f761f26e80540f6ef98611dfb9ff36fce39a4214d5a5b",
+      "expected_runtime_source_fingerprint": "runtime-b37bd6faeff7b122183d3a1f1e9437ea66830b999874e41a4c877e472fe4ad70",
       "expected_schema_version": "fairpost-distribution-audit-v2",
       "expected_validation_source_fingerprint": null,
       "matching_version": null,
@@ -233,7 +234,7 @@
       "ruleset_version_matches": null,
       "runtime_source_fingerprint_matches": true,
       "runtime_source_fingerprints": {
-        "runtime_source_fingerprint": "runtime-a9e36501f0718d56c34f761f26e80540f6ef98611dfb9ff36fce39a4214d5a5b"
+        "runtime_source_fingerprint": "runtime-b37bd6faeff7b122183d3a1f1e9437ea66830b999874e41a4c877e472fe4ad70"
       },
       "schema_version": "fairpost-distribution-audit-v2",
       "schema_version_matches": true,
@@ -417,29 +418,6 @@
     },
     {
       "claims_current": true,
-      "expected_runtime_source_fingerprint": "runtime-a9e36501f0718d56c34f761f26e80540f6ef98611dfb9ff36fce39a4214d5a5b",
-      "expected_schema_version": null,
-      "expected_validation_source_fingerprint": null,
-      "matching_version": "match-13f5d6e7c53a493f",
-      "matching_version_matches": true,
-      "path": "reports/web_visual_audit.json",
-      "ruleset_version": "2026.07-local-v5-nfkc-whitespace-zero-width-regex-source-offset-36f30cccacd4",
-      "ruleset_version_matches": true,
-      "runtime_source_fingerprint_matches": true,
-      "runtime_source_fingerprints": {
-        "runtime_source_fingerprint": "runtime-a9e36501f0718d56c34f761f26e80540f6ef98611dfb9ff36fce39a4214d5a5b"
-      },
-      "schema_version": "fairpost-web-visual-audit-v1",
-      "schema_version_matches": null,
-      "scope": "local",
-      "snapshot_of": null,
-      "stale_reasons": [],
-      "status": "current",
-      "validation_source_fingerprint_matches": null,
-      "validation_source_fingerprints": {}
-    },
-    {
-      "claims_current": true,
       "expected_runtime_source_fingerprint": null,
       "expected_schema_version": "fairpost-work24-access-audit-v1",
       "expected_validation_source_fingerprint": null,
@@ -460,12 +438,12 @@
       "validation_source_fingerprints": {}
     }
   ],
-  "reports_checked": 18,
-  "reports_current": 12,
+  "reports_checked": 17,
+  "reports_current": 11,
   "reports_snapshot_stale": 6,
   "reports_stale": 0,
   "ruleset_version": "2026.07-local-v5-nfkc-whitespace-zero-width-regex-source-offset-36f30cccacd4",
-  "runtime_source_fingerprint": "runtime-a9e36501f0718d56c34f761f26e80540f6ef98611dfb9ff36fce39a4214d5a5b",
+  "runtime_source_fingerprint": "runtime-b37bd6faeff7b122183d3a1f1e9437ea66830b999874e41a4c877e472fe4ad70",
   "schema_version": "fairpost-evidence-version-audit-v1",
   "scope": "local",
   "stale_paths": [],
